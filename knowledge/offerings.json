@@ -1,0 +1,237 @@
+[
+  {
+    "id": "pc-sentinel-2",
+    "product_id": "sentinel-2",
+    "provider": "mpc",
+    "collection": "sentinel-2-l2a",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a",
+    "start": "2015-06-27",
+    "end": null,
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [
+      "sentinel-2-limit-3"
+    ],
+    "source_ids": [
+      "sentinel-2-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "pc-landsat",
+    "product_id": "landsat",
+    "provider": "mpc",
+    "collection": "landsat-c2-l2",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2",
+    "start": "1982-08-22",
+    "end": null,
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [
+      "landsat-limit-1"
+    ],
+    "source_ids": [
+      "landsat-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "pc-aster",
+    "product_id": "aster",
+    "provider": "mpc",
+    "collection": "aster-l1t",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/aster-l1t",
+    "start": "2000-03-04",
+    "end": "2006-12-31",
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [
+      "aster-limit-1"
+    ],
+    "source_ids": [
+      "aster-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "pc-copernicus-dem",
+    "product_id": "copernicus-dem",
+    "provider": "mpc",
+    "collection": "cop-dem-glo-30",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/cop-dem-glo-30",
+    "start": null,
+    "end": null,
+    "date_query": "none",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "copernicus-dem-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "pc-sentinel-1",
+    "product_id": "sentinel-1",
+    "provider": "mpc",
+    "collection": "sentinel-1-rtc",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc",
+    "start": "2014-10-01",
+    "end": null,
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "sentinel-1-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "pc-sentinel-5p-so2",
+    "product_id": "sentinel-5p-so2",
+    "provider": "mpc",
+    "collection": "sentinel-5p-l2-netcdf",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/sentinel-5p-l2-netcdf",
+    "start": "2018-04-30",
+    "end": null,
+    "date_query": "required",
+    "fixed_query": {
+      "s5p:product_name": {
+        "eq": "so2"
+      }
+    },
+    "limit_ids": [
+      "sentinel-5p-so2-limit-4"
+    ],
+    "source_ids": [
+      "sentinel-5p-so2-source-1"
+    ],
+    "provider_name": "Microsoft Planetary Computer"
+  },
+  {
+    "id": "nasa-srtmgl3-v003",
+    "product_id": "srtm",
+    "provider": "nasa-cmr",
+    "provider_name": "NASA CMR-STAC · LPCLOUD",
+    "collection": "SRTMGL3_003",
+    "dataset_url": "https://cmr.earthdata.nasa.gov/stac/LPCLOUD/collections/SRTMGL3_003",
+    "start": null,
+    "end": null,
+    "date_query": "none",
+    "fixed_query": {},
+    "observation_interval": {
+      "start": "2000-02-11",
+      "end": "2000-02-21"
+    },
+    "access": {
+      "metadata": "public",
+      "files": "earthdata_login_external",
+      "checked_on": "2026-11-28",
+      "download_verified": false
+    },
+    "limit_ids": [
+      "srtm-limit-4",
+      "srtm-limit-5"
+    ],
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-login"
+    ]
+  },
+  {
+    "id": "pc-alos-dem",
+    "product_id": "alos-dem",
+    "provider": "mpc",
+    "provider_name": "Microsoft Planetary Computer",
+    "collection": "alos-dem",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/alos-dem",
+    "start": null,
+    "end": null,
+    "date_query": "none",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "observation_interval": {
+      "start": "2006-01-01",
+      "end": "2011-12-31"
+    }
+  },
+  {
+    "id": "pc-usgs-3dep",
+    "product_id": "usgs-3dep",
+    "provider": "mpc",
+    "provider_name": "Microsoft Planetary Computer",
+    "collection": "3dep-seamless",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/3dep-seamless",
+    "start": null,
+    "end": null,
+    "date_query": "none",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ]
+  },
+  {
+    "id": "pc-esa-worldcover",
+    "product_id": "esa-worldcover",
+    "provider": "mpc",
+    "provider_name": "Microsoft Planetary Computer",
+    "collection": "esa-worldcover",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/esa-worldcover",
+    "start": "2020-01-01",
+    "end": "2021-12-31",
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ]
+  },
+  {
+    "id": "pc-jrc-gsw",
+    "product_id": "jrc-gsw",
+    "provider": "mpc",
+    "provider_name": "Microsoft Planetary Computer",
+    "collection": "jrc-gsw",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/jrc-gsw",
+    "start": null,
+    "end": null,
+    "date_query": "none",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "observation_interval": {
+      "start": "1984-03-01",
+      "end": "2020-12-31"
+    }
+  },
+  {
+    "id": "pc-modis-lst",
+    "product_id": "modis-lst",
+    "provider": "mpc",
+    "provider_name": "Microsoft Planetary Computer",
+    "collection": "modis-11A2-061",
+    "dataset_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
+    "start": "2000-02-18",
+    "end": null,
+    "date_query": "required",
+    "fixed_query": {},
+    "limit_ids": [],
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "render": {
+      "assets": [
+        "LST_Day_1km"
+      ],
+      "rescale": "13000,16000",
+      "colormap_name": "inferno",
+      "nodata": 0
+    },
+    "render_note": "Дневная температура: условная цветовая шкала 260–320 K. Флаги QC отдельно не проверены."
+  }
+]

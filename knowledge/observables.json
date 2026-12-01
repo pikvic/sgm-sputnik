@@ -1,0 +1,38 @@
+[
+  {
+    "id": "surface-reflectance",
+    "name": "Surface reflectance"
+  },
+  {
+    "id": "surface-temperature",
+    "name": "Surface temperature"
+  },
+  {
+    "id": "spectral-radiance",
+    "name": "Multispectral VNIR/SWIR/TIR observations"
+  },
+  {
+    "id": "surface-elevation",
+    "name": "Digital surface elevation"
+  },
+  {
+    "id": "radar-backscatter",
+    "name": "Radar backscatter RTC"
+  },
+  {
+    "id": "so2-column",
+    "name": "Atmospheric SO2 column"
+  },
+  {
+    "id": "terrain-elevation",
+    "name": "Bare-earth terrain elevation"
+  },
+  {
+    "id": "land-cover",
+    "name": "Land-cover classes"
+  },
+  {
+    "id": "surface-water",
+    "name": "Surface-water occurrence and long-term changes"
+  }
+]

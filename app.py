@@ -13,7 +13,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
+import nasa_source
 from catalog import PRODUCTS, public_catalog
+from search_query import ApiError, product_for, bbox_for, search_dates, clean_geometry, overlap, normalize_search
 
 ROOT = Path(__file__).resolve().parent
 HOST = "planetarycomputer.microsoft.com"
@@ -25,18 +27,21 @@ STATIC = {
     "/app.css": "app.css",
     "/app.js": "app.js",
     "/assistant-ui.js": "assistant-ui.js",
+    "/workspace-ui.js": "workspace-ui.js",
+    "/guided-store.js": "guided-store.js",
+    "/guided-ui.js": "guided-ui.js",
+    "/guided-scenes.js": "guided-scenes.js",
+    "/guided-scenes.css": "guided-scenes.css",
+    "/guided-package.js": "guided-package.js",
+    "/guided-package.css": "guided-package.css",
+    "/guided-assistant.js": "guided-assistant.js",
+    "/guided-assistant.css": "guided-assistant.css",
     "/vendor/maplibre-gl.js": "vendor/maplibre-gl.js",
     "/vendor/maplibre-gl.css": "vendor/maplibre-gl.css",
     "/vendor/LICENSE.txt": "vendor/LICENSE.txt",
     "/vendor/markdown-it.min.js": "vendor/markdown-it.min.js",
     "/vendor/markdown-it-LICENSE.txt": "vendor/markdown-it-LICENSE.txt",
 }
-
-
-class ApiError(Exception):
-    def __init__(self, status, message):
-        self.status = status
-        super().__init__(message)
 
 
 def read_json(url, *, item_lookup=False, timeout=20):
@@ -63,45 +68,11 @@ def read_json(url, *, item_lookup=False, timeout=20):
     return payload
 
 
-def product_for(params):
-    product = PRODUCTS.get(params.get("product"))
-    if product is None:
-        raise ApiError(400, "Выберите продукт из каталога.")
-    return product
-
-
-def bbox_for(raw):
-    try:
-        west, south, east, north = map(float, raw.split(","))
-    except ValueError as error:
-        raise ApiError(400, "Укажите четыре координаты области поиска.") from error
-    if not (
-        all(math.isfinite(value) for value in (west, south, east, north))
-        and -180 <= west <= 180 and -180 <= east <= 180
-        and -90 <= south < north <= 90 and west != east
-        and not (west == 180 and east == -180)
-    ):
-        raise ApiError(400, "Проверьте границы области поиска и порядок координат.")
-    return ",".join(map(str, (west, south, east, north)))
-
-
-def search_dates(params, product):
-    if product["start"] is None:
-        return None
-    try:
-        start, end = (date.fromisoformat(params.get(key, "")) for key in ("start", "end"))
-    except ValueError as error:
-        raise ApiError(400, "Укажите начало и конец периода.") from error
-    if start > end:
-        raise ApiError(400, "Дата окончания должна быть не раньше даты начала.")
-    if (product.get("end") and start.isoformat() > product["end"]) or end.isoformat() < product["start"]:
-        return ""
-    return f"{start}T00:00:00Z/{end}T23:59:59.999Z"
-
-
 def supported_url(url):
     if not isinstance(url, str) or any(ord(char) < 32 for char in url):
         return False
+    if nasa_source.supported_asset_url(url):
+        return True
     parts = urlsplit(url)
     return parts.scheme == "https" and (
         parts.netloc == HOST or BLOB.fullmatch(parts.netloc)
@@ -114,6 +85,8 @@ def summary(item):
         "id": item["id"],
         "platform": props.get("platform"),
         "date": props.get("datetime") or props.get("start_datetime"),
+        "start_date": props.get("start_datetime"),
+        "end_date": props.get("end_datetime"),
         "cloud": props.get("eo:cloud_cover"),
         "bbox": item.get("bbox"),
         "geometry": item.get("geometry"),
@@ -125,43 +98,45 @@ def summary(item):
 
 def search(params):
     product = product_for(params)
-    query = {"collections": product["collection"], "bbox": bbox_for(params.get("bbox", "")), "limit": 20}
-    region = None
-    if params.get("region"):
-        from research_context import clean_geometry
-        if len(params["region"]) > 16000:
-            raise ApiError(400, "Слишком сложная область поиска.")
+    canonical = normalize_search(params)
+    if canonical["outside_archive"]:
+        return {"items": [], "next": None, "reason": "outside_archive", "query": canonical}
+    if product.get("provider") == nasa_source.PROVIDER:
         try:
-            region = clean_geometry(json.loads(params["region"]))
-        except (ValueError, TypeError, KeyError) as error:
-            raise ApiError(400, "Некорректный полигон области поиска.") from error
-    interval = search_dates(params, product)
-    if interval == "":
-        return {"items": [], "next": None, "reason": "outside_archive"}
-    if interval:
-        query.update(datetime=interval, sortby="-datetime")
-    if product.get("filter"):
-        query["query"] = json.dumps(product["filter"], separators=(",", ":"))
-    if params.get("token"):
-        query["token"] = params["token"]
-    payload = read_json(f"{STAC}/search?{urlencode(query)}")
-    token = None
-    for link in payload.get("links", []):
-        if link.get("rel") == "next":
-            token = parse_qs(urlsplit(link["href"]).query).get("token", [None])[0]
-            break
-    items = [summary(item) for item in payload["features"]]
-    if region:
-        from assistant import overlap
-        bbox = list(map(float, query["bbox"].split(",")))
-        for item in items:
-            item["overlap_percent"] = overlap(item["geometry"], bbox, region)
-        items = [item for item in items if item["overlap_percent"] != 0]
-    return {"items": items, "next": token}
+            result = nasa_source.search(params, read_json)
+        except nasa_source.SourceError as error:
+            raise ApiError(error.status, str(error)) from error
+    else:
+        query = {"collections": product["collection"], "bbox": bbox_for(params.get("bbox", "")), "limit": 20}
+        interval = search_dates(params, product)
+        if interval:
+            query.update(datetime=interval, sortby="-datetime")
+        if product.get("filter"):
+            query["query"] = json.dumps(product["filter"], separators=(",", ":"))
+        if params.get("token"):
+            query["token"] = params["token"]
+        payload = read_json(f"{STAC}/search?{urlencode(query)}")
+        token = None
+        for link in payload.get("links", []):
+            if link.get("rel") == "next":
+                token = parse_qs(urlsplit(link["href"]).query).get("token", [None])[0]
+                break
+        result = {"items": [summary(item) for item in payload["features"]], "next": token}
+    if canonical.get("geometry"):
+        for item in result["items"]:
+            item["overlap_percent"] = overlap(item.get("geometry"), canonical["bbox"], canonical["geometry"])
+        result["items"] = [item for item in result["items"] if item["overlap_percent"] != 0]
+    result["query"] = canonical
+    return result
 
 
 def item_for(params):
     product = product_for(params)
+    if product.get("provider") == nasa_source.PROVIDER:
+        try:
+            return nasa_source.item_for(params, read_json)
+        except nasa_source.SourceError as error:
+            raise ApiError(error.status, str(error)) from error
     identifier = params.get("id", "")
     if not IDENTIFIER.fullmatch(identifier) or identifier in {".", ".."}:
         raise ApiError(400, "Некорректный идентификатор сцены.")
@@ -174,6 +149,8 @@ def item_for(params):
 
 
 def downloadable(asset):
+    if nasa_source.supported_asset_url(asset.get("href", "")):
+        return nasa_source.downloadable(asset)
     url = asset.get("href", "")
     if not supported_url(url):
         return False
@@ -193,18 +170,36 @@ def scene_detail(item, source):
         href for key in ("rendered_preview", "thumbnail")
         if (href := assets.get(key, {}).get("href")) and supported_url(href)
     ), None)
+    if preview is None and item.get("collection") == nasa_source.COLLECTION:
+        preview = next((asset["href"] for asset in assets.values()
+                        if nasa_source.supported_asset_url(asset.get("href", ""))
+                        and urlsplit(asset["href"]).path.lower().endswith(".jpg")), None)
     tilejson = assets.get("tilejson", {}).get("href")
     if not supported_url(tilejson) or urlsplit(tilejson).netloc != HOST:
         tilejson = None
+    render_product = next((product for product in PRODUCTS.values()
+                   if product["collection"] == item.get("collection") and product.get("render")), None)
+    render = render_product["render"] if render_product else None
+    preview_note = None
+    if render and all(key in assets and downloadable(assets[key]) for key in render["assets"]):
+        params = urlencode({"collection": item["collection"], "item": item["id"], **render}, doseq=True)
+        if preview is None:
+            preview = f"https://{HOST}/api/data/v1/item/preview.png?{params}"
+        if tilejson is None:
+            tilejson = f"https://{HOST}/api/data/v1/item/tilejson.json?{params}"
+        preview_note = render_product["render_note"]
     files = [
-        {"key": key, "title": asset.get("title") or key, "media": asset.get("type"), "size": file_size(asset)}
+        {"key": key, "title": asset.get("title") or key, "media": asset.get("type"), "size": file_size(asset),
+         **{name: asset[name] for name in ("raster:bands", "eo:bands", "proj:shape", "proj:transform", "proj:epsg", "proj:code") if name in asset}}
         for key, asset in assets.items() if downloadable(asset)
     ]
     return {
         "preview": preview,
         "tilejson": tilejson,
+        "preview_note": preview_note,
         "files": files,
         "source": source,
+        "requires_login": item.get("collection") == nasa_source.COLLECTION,
         "metadata": {
             "id": item["id"],
             "collection": item.get("collection"),
@@ -265,7 +260,7 @@ def scene_file_sizes(item):
         if not downloadable(asset):
             continue
         sizes[key] = file_size(asset)
-        if sizes[key] is None:
+        if sizes[key] is None and item.get("collection") != nasa_source.COLLECTION:
             try:
                 signed[key] = sign_asset(asset["href"], get_token)
             except ApiError:
@@ -291,7 +286,7 @@ def json_response(start, data, status=200):
 
 def application(environ, start):
     path = environ["PATH_INFO"]
-    if path.startswith(("/api/assistant/", "/auth/", "/api/admin/")) or path in ("/api/geocode", "/api/events"):
+    if path.startswith(("/api/assistant/", "/api/workspace", "/api/guided", "/auth/", "/api/admin/")) or path in ("/api/geocode", "/api/events"):
         from assistant_routes import route
         return route(environ, start)
     started = time.monotonic()
@@ -317,6 +312,9 @@ def catalog_application(environ, start):
             return json_response(start, {"status": "ok"})
         if path == "/api/catalog":
             return json_response(start, public_catalog())
+        if path == "/api/tasks":
+            from knowledge_store import list_tasks
+            return json_response(start, list_tasks())
         raw = environ.get("QUERY_STRING", "")
         if len(raw) > 4096:
             raise ApiError(400, "Слишком длинный запрос.")

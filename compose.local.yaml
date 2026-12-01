@@ -1,0 +1,6 @@
+# Used only by scripts/local.ps1 with the isolated sputnik-local project.
+services:
+  sputnik:
+    image: sputnik-local:latest
+  worker:
+    image: sputnik-local:latest

@@ -1,0 +1,886 @@
+[
+  {
+    "id": "sentinel-2-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Растительность, почва, снег, вода и тени могут скрывать породы; смешанный пиксель не является спектром чистого минерала. Спектральное различие не доказывает рудное тело или состав пород на глубине.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-2-source-1",
+      "sentinel-2-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-2/limits/0"
+  },
+  {
+    "id": "sentinel-2-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Облака и сезонные различия ограничивают сравнение. Облачность сцены не равна облачности участка.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-2-source-1",
+      "sentinel-2-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-2/limits/1"
+  },
+  {
+    "id": "sentinel-2-limit-3",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Коллекция поставщика начинается в 2015 году; наличие сцены в нужную дату проверяется поиском.",
+    "order": 2,
+    "source_ids": [
+      "sentinel-2-source-1",
+      "sentinel-2-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-2/limits/2"
+  },
+  {
+    "id": "sentinel-2-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить период, пересечение с полигоном, метаданные облачности и наличие нужных каналов; для дальнейшего анализа потребуются маски облаков и теней.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-2-source-1",
+      "sentinel-2-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-2/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "sentinel-2-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Для сравнения эпох искать каждое окно отдельно и согласовать сезон и размер различимого объекта.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-2-source-1",
+      "sentinel-2-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-2/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "landsat-limit-1",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Архив коллекции начинается в 1982 году; приборы, наборы каналов и фактический охват различаются.",
+    "order": 0,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/limits/0"
+  },
+  {
+    "id": "landsat-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Температурный продукт может отсутствовать или иметь пропуски. Ночные наблюдения не дают стандартный Collection 2 Level-2 продукт температуры поверхности.",
+    "order": 1,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/limits/1"
+  },
+  {
+    "id": "landsat-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Нельзя обещать температуру небольшой трещины по пикселю сетки 30 м. Облака, тени, эмиссивность и смешение поверхностей требуют проверки.",
+    "order": 2,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/limits/2"
+  },
+  {
+    "id": "landsat-limit-4",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Изменение растительного индекса само по себе не устанавливает причину нарушения земли.",
+    "order": 3,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/limits/3"
+  },
+  {
+    "id": "landsat-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить прибор, даты, полигон, облачность, состав активов и наличие ST; наличие файла ST не доказывает отсутствие пропусков внутри участка.",
+    "order": 0,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "landsat-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Для многолетнего сравнения согласовать сезоны и отдельные окна поиска, учитывать различия сенсоров и QA.",
+    "order": 1,
+    "source_ids": [
+      "landsat-source-1",
+      "landsat-source-2",
+      "landsat-source-3",
+      "landsat-source-4"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/landsat/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "aster-limit-1",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Именно коллекция Planetary Computer aster-l1t ограничена 4 марта 2000 — 31 декабря 2006 года. Это граница данного архива, а не всей миссии ASTER.",
+    "order": 0,
+    "source_ids": [
+      "aster-source-1",
+      "aster-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/aster/limits/0"
+  },
+  {
+    "id": "aster-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Для современной эпохи нельзя обещать ASTER из этого каталога. Смена периода на исторический требует явного согласования.",
+    "order": 1,
+    "source_ids": [
+      "aster-source-1",
+      "aster-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/aster/limits/1"
+  },
+  {
+    "id": "aster-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Растительность и смешанные пиксели затрудняют спектральное исследование пород. Признаки минералов на поверхности не доказывают коренное залегание, наличие руды или её запасы.",
+    "order": 2,
+    "source_ids": [
+      "aster-source-1",
+      "aster-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/aster/limits/2"
+  },
+  {
+    "id": "aster-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Уточнить допустимость исторической эпохи, открытость пород и размер обнажения.",
+    "order": 0,
+    "source_ids": [
+      "aster-source-1",
+      "aster-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/aster/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "aster-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить пересечение, дату, облачность при наличии метаданных и активы SWIR/VNIR/TIR по цели; дальнейшая работа требует калибровки, учёта атмосферы и контрольных материалов.",
+    "order": 1,
+    "source_ids": [
+      "aster-source-1",
+      "aster-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/aster/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "copernicus-dem-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Это DSM поверхности, а не гарантированная модель голой земли DTM; лес и сооружения влияют на высоты.",
+    "order": 0,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/limits/0"
+  },
+  {
+    "id": "copernicus-dem-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Плитки не образуют ряд современных съёмок до и после события. Дата элемента каталога не равна дате наблюдения всего рельефа.",
+    "order": 1,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/limits/1"
+  },
+  {
+    "id": "copernicus-dem-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Один DEM не даёт изменения объёма лавы, оползня или отвала. Для этого нужны независимые сопоставимые модели разных эпох и отдельная проверка совмещения.",
+    "order": 2,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/limits/2"
+  },
+  {
+    "id": "copernicus-dem-limit-4",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Линейная форма рельефа сама по себе не подтверждает геологический разлом или его активность.",
+    "order": 3,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/limits/3"
+  },
+  {
+    "id": "copernicus-dem-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Искать плитки по полигону; проверить полноту их совокупного охвата, шаг и влияние покрова.",
+    "order": 0,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "copernicus-dem-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Если требуется изменение высот, пояснить отсутствие требуемой пары эпох в этом продукте.",
+    "order": 1,
+    "source_ids": [
+      "copernicus-dem-source-1",
+      "copernicus-dem-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/copernicus-dem/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "sentinel-1-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "RTC из GRD не содержит интерферометрическую фазу и не заменяет SLC для InSAR. Нельзя обещать интерферограмму, когерентность или миллиметровое смещение по RTC.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-1-source-1",
+      "sentinel-1-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-1/limits/0"
+  },
+  {
+    "id": "sentinel-1-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Радар не является прямым измерителем состава пород; обратное рассеяние зависит от геометрии и свойств поверхности.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-1-source-1",
+      "sentinel-1-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-1/limits/1"
+  },
+  {
+    "id": "sentinel-1-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Сравнение осложняют различия орбит, поляризаций, ракурса и рельефа; работа сквозь облака не гарантирует пригодность всех участков.",
+    "order": 2,
+    "source_ids": [
+      "sentinel-1-source-1",
+      "sentinel-1-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-1/limits/2"
+  },
+  {
+    "id": "sentinel-1-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить пересечение, даты, поляризации, направление и относительную орбиту, если метаданные доступны; неизвестные поля не считать совпавшими.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-1-source-1",
+      "sentinel-1-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-1/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "sentinel-1-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Для сравнения эпох искать согласованные окна отдельно. Если цель — InSAR, сообщить об отсутствии нужного продукта SLC в каталоге.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-1-source-1",
+      "sentinel-1-source-2"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-1/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "sentinel-5p-so2-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "SO₂ не описывает полный газовый состав и не заменяет продукт вулканического пепла. Количество в столбе не является концентрацией у земли или потоком выброса.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/limits/0"
+  },
+  {
+    "id": "sentinel-5p-so2-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Интерпретация зависит от качества пикселей и допущений о высоте шлейфа; для оценки потока нужны дополнительные данные и модель переноса.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/limits/1"
+  },
+  {
+    "id": "sentinel-5p-so2-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Пересечение контура пролёта с вулканом не доказывает наличие SO₂ или пригодных пикселей. Сам контур не показывает распределение SO₂.",
+    "order": 2,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/limits/2"
+  },
+  {
+    "id": "sentinel-5p-so2-limit-4",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Наблюдения коллекции начинаются в апреле 2018 года; наличие конкретного пролёта и файла NetCDF проверяется поиском.",
+    "order": 3,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/limits/3"
+  },
+  {
+    "id": "sentinel-5p-so2-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Уточнить событие, временное окно и интерес к SO₂; искать с обязательным фильтром s5p:product_name = so2.",
+    "order": 0,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/selection_checks/0",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "sentinel-5p-so2-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить геометрию, время, режим/версию обработки и NetCDF. Качество отдельных пикселей и высоту шлейфа проверяют при дальнейшей работе с файлом.",
+    "order": 1,
+    "source_ids": [
+      "sentinel-5p-so2-source-1",
+      "sentinel-5p-so2-source-2",
+      "sentinel-5p-so2-source-3"
+    ],
+    "status": "editorial_rule",
+    "provenance": "legacy knowledge.json 2026-11-22: products/sentinel-5p-so2/selection_checks/1",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "srtm-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "DSM описывает поверхность; растительность и сооружения могут влиять на высоты. Это не гарантированная модель голой земли DTM.",
+    "order": 0,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности."
+  },
+  {
+    "id": "srtm-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Историческая модель не является рядом эпох. Один DEM не даёт изменения высот или объёма; линейная форма сама по себе не подтверждает геологический разлом.",
+    "order": 1,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности."
+  },
+  {
+    "id": "srtm-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "SRTMGL3 V003 соответствует семейству и шагу SRTM около 90 м, но точная версия SRTM в статье не установлена. Не называть этот продукт точным авторским входом.",
+    "order": 2,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности."
+  },
+  {
+    "id": "srtm-limit-4",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Покрытие коллекции ограничено примерно 56° ю. ш. — 60° с. ш.; наличие нужной плитки и совокупный охват AOI проверяются поиском.",
+    "order": 3,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности."
+  },
+  {
+    "id": "srtm-limit-5",
+    "kind": "limit",
+    "scope": "offering",
+    "text": "Метаданные поиска публичны. Файл HGT требует Earthdata Login и внешнего продолжения; HEAD 200 или HTML страницы входа не подтверждают получение DEM.",
+    "order": 4,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности."
+  },
+  {
+    "id": "srtm-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Искать плитки по территории без периода оптической роли; сохранить интервал основных наблюдений 11–21 февраля 2000 года и проверить покрытие AOI.",
+    "order": 0,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "srtm-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить актив HGT, шаг, систему высот и влияние покрова; при совмещении с оптикой проверить системы координат и совмещение внешним инструментом.",
+    "order": 1,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "srtm-selection_check-3",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Перед получением файла проверить текущий доступ. Не считать preview, HEAD 200 или HTML входа скачанным DEM; успешное скачивание с Earthdata Login ещё не подтверждено.",
+    "order": 2,
+    "source_ids": [
+      "srtm-source-collection",
+      "srtm-source-guide",
+      "srtm-source-login"
+    ],
+    "status": "editorial_rule",
+    "provenance": "research/concept-discovery/25-live-source-check.md; NASA collection and SRTM User Guide; демонстрационные условия не являются результатом проверки научной пригодности.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "alos-dem-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Высоты DSM могут включать растительность и здания; это не гарантированная модель голой земли.",
+    "order": 0,
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "alos-dem-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Разность AW3D30 и другой DEM без согласования систем высот, совмещения и ошибок не доказывает изменение рельефа.",
+    "order": 1,
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "alos-dem-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Поиск статический по территории. Метка 2016 года в STAC не задаёт точную эпоху наблюдения участка.",
+    "order": 2,
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "alos-dem-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить покрытие и пропуски asset data, систему высот, CRS и влияние растительности.",
+    "order": 0,
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "alos-dem-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Для анализа склонов или разности высот проверить совмещение, разрешение и исходные ограничения во внешнем инструменте.",
+    "order": 1,
+    "source_ids": [
+      "alos-dem-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "usgs-3dep-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Коллекция региональная: отсутствие плитки вне США не является отсутствием рельефа или геологического явления.",
+    "order": 0,
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "usgs-3dep-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Разрешение и качество неоднородны; опубликованная плитка не является единой высотной эпохой.",
+    "order": 1,
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "usgs-3dep-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Систему высот и происхождение нужно проверять перед совмещением с другими DEM и полевыми измерениями.",
+    "order": 2,
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "usgs-3dep-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить регион, покрытие, gsd, CRS, систему высот и метаданные исходной съёмки.",
+    "order": 0,
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "usgs-3dep-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Для склоновых процессов проверить достаточность масштаба и независимые данные; один DEM не измеряет движение склона.",
+    "order": 1,
+    "source_ids": [
+      "usgs-3dep-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "esa-worldcover-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Классификация не определяет литологию, минералы или наличие руды; класс bare/sparse vegetation не равен обнажённой породе.",
+    "order": 0,
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "esa-worldcover-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Различия карт 2020 v100 и 2021 v200 включают эффект смены алгоритма; прямое вычитание не доказывает изменение поверхности.",
+    "order": 1,
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "esa-worldcover-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Период поиска выбирает годовую карту целиком; дата начала года не является датой съёмки.",
+    "order": 2,
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "esa-worldcover-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить год, версию, легенду классов, input_quality и местное качество по изображениям.",
+    "order": 0,
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "esa-worldcover-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "При пространственной подготовке классы не интерполировать билинейно; проверить геологический смысл внешними материалами.",
+    "order": 1,
+    "source_ids": [
+      "esa-worldcover-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "jrc-gsw-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Нельзя установить происхождение водоёма, загрязнение, глубину, подземную воду или состояние дамбы по одному этому продукту.",
+    "order": 0,
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "jrc-gsw-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "В подключённой коллекции период 1984–2020: это не актуальная оперативная карта и не последние версии JRC.",
+    "order": 1,
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "jrc-gsw-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "У слоёв разные определения: seasonality не является полным временным рядом, occurrence — не дата конкретного наблюдения.",
+    "order": 2,
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "jrc-gsw-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить версию, определение и кодировку выбранного слоя, период, nodata и покрытие участка.",
+    "order": 0,
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "jrc-gsw-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Сопоставить со снимками нужных дат и внешними материалами; причинную интерпретацию выполняет исследователь.",
+    "order": 1,
+    "source_ids": [
+      "jrc-gsw-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "modis-lst-limit-1",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Около 1 км и восемь суток: мелкие аномалии и краткие события могут быть сглажены или неразличимы.",
+    "order": 0,
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "modis-lst-limit-2",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Температура поверхности не равна температуре недр или потоку тепла; контраст может зависеть от погоды, высоты, покрова и времени наблюдения.",
+    "order": 1,
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "modis-lst-limit-3",
+    "kind": "limit",
+    "scope": "product",
+    "text": "Проверить QC_Day/QC_Night, clear-sky observations и scale/offset; метка начала периода не является единственным моментом съёмки.",
+    "order": 2,
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation."
+  },
+  {
+    "id": "modis-lst-selection_check-1",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Проверить границы композита, платформу Terra/Aqua, дневной/ночной ресурс и фактическую доступность нужных каналов.",
+    "order": 0,
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  },
+  {
+    "id": "modis-lst-selection_check-2",
+    "kind": "selection_check",
+    "scope": "product",
+    "text": "Декодировать QC и масштаб температуры; сопоставлять согласованные сезоны и время наблюдения во внешнем инструменте.",
+    "order": 1,
+    "source_ids": [
+      "modis-lst-source-collection"
+    ],
+    "status": "editorial_rule",
+    "provenance": "MPC STAC collection and sample item checked 2026-12-01; geological applicability requires researcher confirmation.",
+    "consumer": "researcher_external"
+  }
+]

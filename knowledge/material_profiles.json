@@ -1,0 +1,1204 @@
+[
+  {
+    "product": "sentinel-2",
+    "id": "surface",
+    "version": "1",
+    "role": "Осмотр поверхности",
+    "reason": "Видимые каналы для осмотра и SCL для отдельной проверки качества.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "B02"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "B03"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "B04"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "scene_classification",
+        "asset_keys": [
+          "SCL"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 20,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Маска SCL включена, но качество пикселей над участком ещё не проверено.",
+      "Каналы разных разрешений сохраняются раздельно без приведения к одной сетке."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "sentinel-2",
+    "id": "vegetation",
+    "version": "1",
+    "role": "Сравнение растительного покрова",
+    "reason": "Видимый контекст, красный и ближний ИК; SCL для облаков и теней. Индексы не вычисляются.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "B02"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "B03"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "B04"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "nir",
+        "asset_keys": [
+          "B08"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "scene_classification",
+        "asset_keys": [
+          "SCL"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 20,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Маска SCL включена, но качество пикселей над участком ещё не проверено.",
+      "Каналы разных разрешений сохраняются раздельно без приведения к одной сетке."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "sentinel-2",
+    "id": "spectral",
+    "version": "1",
+    "role": "Спектральный контекст поверхности",
+    "reason": "Видимые, ближний и коротковолновые ИК каналы для внешнего сопоставления; не карта минералов.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "B02"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "B03"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "B04"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "nir",
+        "asset_keys": [
+          "B08"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "swir16",
+        "asset_keys": [
+          "B11"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 20,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "swir22",
+        "asset_keys": [
+          "B12"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 20,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      },
+      {
+        "semantic": "scene_classification",
+        "asset_keys": [
+          "SCL"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 20,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Маска SCL включена, но качество пикселей над участком ещё не проверено.",
+      "Каналы разных разрешений сохраняются раздельно без приведения к одной сетке."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "landsat",
+    "id": "surface",
+    "version": "1",
+    "role": "Осмотр поверхности",
+    "reason": "Поверхностная отражательная способность и маски QA; исходные DN и scale/offset сохраняются.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "blue"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "green"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "red"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "pixel_quality",
+        "asset_keys": [
+          "qa_pixel"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      },
+      {
+        "semantic": "saturation_quality",
+        "asset_keys": [
+          "qa_radsat"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [
+      {
+        "semantic": "aerosol_quality",
+        "asset_keys": [
+          "qa_aerosol",
+          "qa_atmos_opacity"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "sensor dependent",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "limitations": [
+      "MPC использует semantic asset keys: red/nir08 соответствуют разным номерам каналов TM/ETM+/OLI.",
+      "QA не применяется автоматически; сравнение сенсоров и сезонов требует проверки."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "landsat",
+    "id": "vegetation",
+    "version": "1",
+    "role": "Сравнение растительного покрова",
+    "reason": "Поверхностная отражательная способность и маски QA; исходные DN и scale/offset сохраняются.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "blue"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "green"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "red"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "nir",
+        "asset_keys": [
+          "nir08"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "pixel_quality",
+        "asset_keys": [
+          "qa_pixel"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      },
+      {
+        "semantic": "saturation_quality",
+        "asset_keys": [
+          "qa_radsat"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [
+      {
+        "semantic": "aerosol_quality",
+        "asset_keys": [
+          "qa_aerosol",
+          "qa_atmos_opacity"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "sensor dependent",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "limitations": [
+      "MPC использует semantic asset keys: red/nir08 соответствуют разным номерам каналов TM/ETM+/OLI.",
+      "QA не применяется автоматически; сравнение сенсоров и сезонов требует проверки."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "landsat",
+    "id": "spectral",
+    "version": "1",
+    "role": "Спектральный контекст",
+    "reason": "Поверхностная отражательная способность и маски QA; исходные DN и scale/offset сохраняются.",
+    "required": [
+      {
+        "semantic": "blue",
+        "asset_keys": [
+          "blue"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "green",
+        "asset_keys": [
+          "green"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "red",
+        "asset_keys": [
+          "red"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "nir",
+        "asset_keys": [
+          "nir08"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "swir16",
+        "asset_keys": [
+          "swir16"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "swir22",
+        "asset_keys": [
+          "swir22"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": [],
+        "scale": 2.75e-05,
+        "offset": -0.2
+      },
+      {
+        "semantic": "pixel_quality",
+        "asset_keys": [
+          "qa_pixel"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      },
+      {
+        "semantic": "saturation_quality",
+        "asset_keys": [
+          "qa_radsat"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [
+      {
+        "semantic": "aerosol_quality",
+        "asset_keys": [
+          "qa_aerosol",
+          "qa_atmos_opacity"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "sensor dependent",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "limitations": [
+      "MPC использует semantic asset keys: red/nir08 соответствуют разным номерам каналов TM/ETM+/OLI.",
+      "QA не применяется автоматически; сравнение сенсоров и сезонов требует проверки."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "landsat",
+    "id": "thermal",
+    "version": "1",
+    "role": "Тепловой контекст",
+    "reason": "Температурный канал по сенсору и QA; сохраняются исходные числа, масштаб и маски.",
+    "required": [
+      {
+        "semantic": "surface_temperature",
+        "asset_keys": [
+          "lwir11",
+          "lwir"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "K",
+        "mask": false,
+        "conditions": [
+          "lwir11: Landsat 8/9 TIRS; lwir: Landsat 4/5/7 TM/ETM+; проверяется фактическая сцена"
+        ],
+        "scale": 0.00341802,
+        "offset": 149.0
+      },
+      {
+        "semantic": "pixel_quality",
+        "asset_keys": [
+          "qa_pixel"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      },
+      {
+        "semantic": "saturation_quality",
+        "asset_keys": [
+          "qa_radsat"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint16",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      },
+      {
+        "semantic": "temperature_quality",
+        "asset_keys": [
+          "qa"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "int16",
+        "units": "K",
+        "mask": true,
+        "conditions": [],
+        "scale": 0.01
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Наличие ST не гарантировано для каждой поставки; фактическое разрешение теплового наблюдения отличается от 30 м сетки."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "aster",
+    "id": "surface",
+    "version": "1",
+    "role": "Архивный осмотр поверхности",
+    "reason": "VNIR/SWIR/TIR — многоканальные assets L1T; сохраняются все полосы каждого выбранного asset.",
+    "required": [
+      {
+        "semantic": "green_red_nir",
+        "asset_keys": [
+          "VNIR"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3
+        ],
+        "resolution": 15,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": false,
+        "conditions": [
+          "1=green, 2=red, 3=near infrared; это один трёхканальный asset."
+        ]
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Доступный архив MPC: 2000–2006; L1T не является готовой отражательной способностью или картой минералов.",
+      "Облака, атмосфера, калибровка и пригодность для метода проверяются отдельно."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "aster",
+    "id": "vegetation",
+    "version": "1",
+    "role": "Архивный растительный контекст",
+    "reason": "VNIR/SWIR/TIR — многоканальные assets L1T; сохраняются все полосы каждого выбранного asset.",
+    "required": [
+      {
+        "semantic": "green_red_nir",
+        "asset_keys": [
+          "VNIR"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3
+        ],
+        "resolution": 15,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": false,
+        "conditions": [
+          "1=green, 2=red, 3=near infrared; это один трёхканальный asset."
+        ]
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Доступный архив MPC: 2000–2006; L1T не является готовой отражательной способностью или картой минералов.",
+      "Облака, атмосфера, калибровка и пригодность для метода проверяются отдельно."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "aster",
+    "id": "spectral",
+    "version": "1",
+    "role": "Архивный спектральный материал",
+    "reason": "VNIR/SWIR/TIR — многоканальные assets L1T; сохраняются все полосы каждого выбранного asset.",
+    "required": [
+      {
+        "semantic": "green_red_nir",
+        "asset_keys": [
+          "VNIR"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3
+        ],
+        "resolution": 15,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": false,
+        "conditions": [
+          "1=green, 2=red, 3=near infrared; это один трёхканальный asset."
+        ]
+      },
+      {
+        "semantic": "six_swir_channels",
+        "asset_keys": [
+          "SWIR"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "resolution": 30,
+        "dtype": "uint8",
+        "units": "1",
+        "mask": false,
+        "conditions": [
+          "Индексы 1–6 соответствуют каналам ASTER 4–9 внутри asset SWIR."
+        ]
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Доступный архив MPC: 2000–2006; L1T не является готовой отражательной способностью или картой минералов.",
+      "Облака, атмосфера, калибровка и пригодность для метода проверяются отдельно."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "aster",
+    "id": "thermal",
+    "version": "1",
+    "role": "Архивный тепловой материал",
+    "reason": "VNIR/SWIR/TIR — многоканальные assets L1T; сохраняются все полосы каждого выбранного asset.",
+    "required": [
+      {
+        "semantic": "five_thermal_channels",
+        "asset_keys": [
+          "TIR"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "resolution": 90,
+        "dtype": "uint16",
+        "units": "1",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Доступный архив MPC: 2000–2006; L1T не является готовой отражательной способностью или картой минералов.",
+      "Облака, атмосфера, калибровка и пригодность для метода проверяются отдельно."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "copernicus-dem",
+    "id": "terrain",
+    "version": "1",
+    "role": "Рельеф как контекст",
+    "reason": "DSM, высоты относительно EGM2008; включает поверхность растительности и сооружений.",
+    "required": [
+      {
+        "semantic": "elevation",
+        "asset_keys": [
+          "data"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "float32",
+        "units": "m",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "DSM, высоты относительно EGM2008; включает поверхность растительности и сооружений."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "alos-dem",
+    "id": "terrain",
+    "version": "1",
+    "role": "Альтернативный рельеф",
+    "reason": "AW3D30 DSM по наблюдениям 2006–2011, высотная основа EGM96; не дата съёмки STAC.",
+    "required": [
+      {
+        "semantic": "elevation",
+        "asset_keys": [
+          "data"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "source metadata required",
+        "units": "m",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "AW3D30 DSM по наблюдениям 2006–2011, высотная основа EGM96; не дата съёмки STAC."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "usgs-3dep",
+    "id": "terrain",
+    "version": "1",
+    "role": "Рельеф территории США",
+    "reason": "Региональное покрытие США; шаг, исходную эпоху и высотную основу проверять по плитке.",
+    "required": [
+      {
+        "semantic": "elevation",
+        "asset_keys": [
+          "data"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": null,
+        "dtype": "float32",
+        "units": "m",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Региональное покрытие США; шаг, исходную эпоху и высотную основу проверять по плитке."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "sentinel-1",
+    "id": "radar",
+    "version": "1",
+    "role": "Радарный контекст",
+    "reason": "RTC поляризация VV для амплитудного контекста; VH включается при наличии.",
+    "required": [
+      {
+        "semantic": "radar_vv",
+        "asset_keys": [
+          "vv"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "float32",
+        "units": "linear backscatter",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [
+      {
+        "semantic": "radar_vh",
+        "asset_keys": [
+          "vh"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "float32",
+        "units": "linear backscatter",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "limitations": [
+      "Это RTC амплитудные данные, не SLC для InSAR. Геометрия, орбита и поляризация проверяются отдельно."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "sentinel-5p-so2",
+    "id": "so2",
+    "version": "1",
+    "role": "Атмосферный SO₂",
+    "reason": "NetCDF содержит геолокацию, SO₂ и QA; обязательный фильтр коллекции SO₂ сохраняется.",
+    "required": [
+      {
+        "semantic": "so2_geolocation_qa",
+        "asset_keys": [
+          "so2"
+        ],
+        "band_indices": [],
+        "resolution": null,
+        "dtype": "NetCDF variables",
+        "units": "variable dependent",
+        "mask": false,
+        "conditions": [
+          "PRODUCT latitude/longitude, sulphurdioxide_total_vertical_column и qa_value проверяет специальный обработчик."
+        ]
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Полоса наблюдения с нерегулярной геолокацией; готового превью может не быть.",
+      "QA сохраняется без скрытой фильтрации; наличие переменных проверяется при подготовке."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "esa-worldcover",
+    "id": "cover",
+    "version": "1",
+    "role": "Покров участка",
+    "reason": "Категориальная годовая карта 2020/2021; классы и NoData сохраняются.",
+    "required": [
+      {
+        "semantic": "land_cover_class",
+        "asset_keys": [
+          "map"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 10,
+        "dtype": "uint8",
+        "units": "class code",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [
+      {
+        "semantic": "input_quality",
+        "asset_keys": [
+          "input_quality"
+        ],
+        "band_indices": [
+          1,
+          2,
+          3
+        ],
+        "resolution": 60,
+        "dtype": "int16",
+        "units": "1",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "limitations": [
+      "Это покров, не литология; сравнение 2020/2021 затрагивает версии алгоритма v100/v200."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "jrc-gsw",
+    "id": "water",
+    "version": "1",
+    "role": "Историческая встречаемость воды",
+    "reason": "Показатель occurrence поставки v1.3: доля наблюдений воды в исторической опоре 1984–2020.",
+    "required": [
+      {
+        "semantic": "water_occurrence",
+        "asset_keys": [
+          "occurrence"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 30,
+        "dtype": "uint8",
+        "units": "percent",
+        "mask": false,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Это историческая сводка, не современная карта воды и не произвольный месяц наблюдения.",
+      "Иные показатели JRC не подменяют occurrence без отдельного выбора профиля."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "modis-lst",
+    "id": "thermal",
+    "version": "1",
+    "role": "Дневной тепловой контекст",
+    "reason": "Восьмисуточный дневной LST и QC; исходные DN, scale 0,02 K и NoData сохраняются.",
+    "required": [
+      {
+        "semantic": "day_lst",
+        "asset_keys": [
+          "LST_Day_1km"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 1000,
+        "dtype": "uint16",
+        "units": "K",
+        "mask": false,
+        "conditions": [],
+        "scale": 0.02,
+        "offset": 0
+      },
+      {
+        "semantic": "day_quality",
+        "asset_keys": [
+          "QC_Day"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 1000,
+        "dtype": "uint8",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Около 1 км; интервальный композит, не мгновенная температура.",
+      "Дневной QC требуется интерпретировать отдельно; условная шкала превью 260–320 K не меняет DN."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  },
+  {
+    "product": "modis-lst",
+    "id": "thermal-night",
+    "version": "1",
+    "role": "Ночной тепловой контекст",
+    "reason": "Восьмисуточный ночной LST и QC без преобразования чисел.",
+    "required": [
+      {
+        "semantic": "night_lst",
+        "asset_keys": [
+          "LST_Night_1km"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 1000,
+        "dtype": "uint16",
+        "units": "K",
+        "mask": false,
+        "conditions": [],
+        "scale": 0.02,
+        "offset": 0
+      },
+      {
+        "semantic": "night_quality",
+        "asset_keys": [
+          "QC_Night"
+        ],
+        "band_indices": [
+          1
+        ],
+        "resolution": 1000,
+        "dtype": "uint8",
+        "units": "bit field",
+        "mask": true,
+        "conditions": []
+      }
+    ],
+    "optional": [],
+    "limitations": [
+      "Ночной композит отличается от дневного; QC не отфильтрован автоматически."
+    ],
+    "mapping_basis": "MPC STAC resource metadata; presence is checked for each scene"
+  }
+]

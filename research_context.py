@@ -8,6 +8,7 @@ from datetime import date
 from pyproj import Geod
 
 from catalog import PRODUCTS
+from search_query import bbox_for, rectangle, clean_geometry, circle
 import gazetteer
 
 GEOD = Geod(ellps="WGS84")
@@ -22,48 +23,7 @@ def text(value, key, maximum=600):
     return result.strip()
 
 
-def rectangle(bbox):
-    west, south, east, north = bbox
-    if east < west:
-        east += 360
-    return {"type": "Polygon", "coordinates": [[[west, south], [east, south], [east, north], [west, north], [west, south]]]}
-
-
-def clean_geometry(value):
-    from shapely.geometry import shape
-    if not isinstance(value, dict) or value.get("type") != "Polygon":
-        raise ValueError("Некорректный полигон области поиска.")
-    rings = value.get("coordinates")
-    if not isinstance(rings, list) or len(rings) != 1 or not isinstance(rings[0], list) or not 4 <= len(rings[0]) <= 150:
-        raise ValueError("Слишком сложный полигон области поиска.")
-    for point in rings[0]:
-        if not isinstance(point, list) or len(point) != 2 or any(type(v) not in (int, float) or not math.isfinite(v) for v in point) or not -540 <= point[0] <= 540 or not -90 <= point[1] <= 90:
-            raise ValueError("Некорректные координаты полигона.")
-    geometry = shape(value)
-    if rings[0][0] != rings[0][-1] or not geometry.is_valid or geometry.is_empty or not geometry.area:
-        raise ValueError("Некорректные границы полигона.")
-    return value
-
-
-def circle(point, radius):
-    lon, lat = point
-    if GEOD.inv(lon, lat, lon, 90 if lat >= 0 else -90)[2] <= radius * 1000:
-        raise ValueError("Круг охватывает полюс. Задайте область прямоугольником на карте.")
-    ring = []
-    for angle in range(0, 361, 5):
-        x, y, _ = GEOD.fwd(lon, lat, angle, radius * 1000)
-        x += round((lon - x) / 360) * 360
-        ring.append([round(x, 6), round(y, 6)])
-    west, east = min(p[0] for p in ring), max(p[0] for p in ring)
-    # STAC bbox uses wrapped longitudes; GeoJSON remains continuous for display.
-    wrap = lambda x: (x + 180) % 360 - 180
-    bbox = [wrap(west), min(p[1] for p in ring), wrap(east), max(p[1] for p in ring)]
-    return bbox, {"type": "Polygon", "coordinates": [ring]}
-
-
 def clean_search(value, session_id=None):
-    from app import bbox_for
-
     if not isinstance(value, dict):
         raise ValueError("Некорректная карточка исследования.")
     result = {key: text(value, key, 2000 if key in ("product_reason", "region_reason", "date_reason", "limitations") else 600)
@@ -96,6 +56,8 @@ def clean_search(value, session_id=None):
     result["confirmed"] = value.get("confirmed") is True
     reference = text(value, "object_ref", 120)
     result["object_ref"] = reference
+    if not reference and value.get("geometry") is not None:
+        result["geometry"] = clean_geometry(value["geometry"])
     radius = value.get("radius_km")
     if radius not in (None, ""):
         if type(radius) not in (int, float) or not math.isfinite(radius) or not .1 <= radius <= 500:

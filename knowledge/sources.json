@@ -1,0 +1,227 @@
+[
+  {
+    "id": "sentinel-2-source-1",
+    "title": "Planetary Computer — Sentinel-2 Level-2A: описание и каналы коллекции",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-2-source-2",
+    "title": "Илюшина и др. (2023) — нарушения земель и водотоки Магаданской области",
+    "url": "https://sciencejournals.ru/view-article/?a=IsZem2301005Ilyushina&j=iszem&n=1&v=0&y=2023",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "landsat-source-1",
+    "title": "Planetary Computer — Landsat Collection 2 Level-2",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "landsat-source-2",
+    "title": "USGS — характеристики сенсоров Landsat, таблица 1",
+    "url": "https://pubs.usgs.gov/of/2016/1032/ofr20161032.pdf",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "landsat-source-3",
+    "title": "NASA — Landsat 8: тепловое разрешение",
+    "url": "https://science.nasa.gov/mission/landsat-8/",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "landsat-source-4",
+    "title": "USGS — Collection 2 Surface Temperature: ограничения продукта",
+    "url": "https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "aster-source-1",
+    "title": "Planetary Computer — ASTER L1T: период и характеристики каналов",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/aster-l1t",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "aster-source-2",
+    "title": "USGS — карта гидротермальных изменений, минеральных групп и растительности по ASTER",
+    "url": "https://catalog.data.gov/dataset/digital-map-of-hydrothermal-alteration-type-key-mineral-groups-and-green-vegetation-of-the",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "copernicus-dem-source-1",
+    "title": "Planetary Computer — Copernicus DEM GLO-30: DSM и происхождение",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/cop-dem-glo-30",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "copernicus-dem-source-2",
+    "title": "Plank et al. (2023) — объём лавы по нескольким источникам наблюдений",
+    "url": "https://www.nature.com/articles/s41598-023-29061-6",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-1-source-1",
+    "title": "Planetary Computer — Sentinel-1 RTC: GRD, геометрия и сетка",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-1-source-2",
+    "title": "Copernicus SentiWiki — Sentinel-1 SLC и GRD",
+    "url": "https://sentiwiki.copernicus.eu/web/s1-products",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-5p-so2-source-1",
+    "title": "Planetary Computer — Sentinel-5P Level-2 и идентификаторы продуктов",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-5p-l2-netcdf",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-5p-so2-source-2",
+    "title": "TROPOMI — Sulfur Dioxide: измеряемая величина и масштаб",
+    "url": "https://www.tropomi.eu/data-products/sulfur-dioxide",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "sentinel-5p-so2-source-3",
+    "title": "Burton et al. (2021) — TROPOMI SO₂ и реконструкция выброса Whakaari",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8213235/",
+    "checked_on": null,
+    "status": "migrated_unverified",
+    "claim_scope": "Унаследованная ссылка профиля продукта; точный участок подтверждаемого утверждения требует повторной проверки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "srtm-source-collection",
+    "title": "NASA CMR-STAC LPCLOUD — SRTMGL3_003: NASA Shuttle Radar Topography Mission Global 3 arc second V003",
+    "url": "https://cmr.earthdata.nasa.gov/stac/LPCLOUD/collections/SRTMGL3_003",
+    "checked_on": "2026-11-28",
+    "status": "checked_metadata",
+    "claim_scope": "Коллекция, шаг 3 угловые секунды, покрытие и интервал миссии; публичный поиск и переход скачивания на Earthdata Login проверены в исследовании 25. Растр не получен.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "srtm-source-guide",
+    "title": "NASA/LP DAAC — The Shuttle Radar Topography Mission (SRTM) Collection User Guide, revised October 2015",
+    "url": "https://lpdaac.usgs.gov/documents/179/SRTM_User_Guide_V3.pdf",
+    "checked_on": "2026-11-28",
+    "status": "checked_document",
+    "claim_scope": "Версия 3, заполнение пропусков, усреднение SRTMGL3 и отличие SRTMGL3S, шаг сетки и система высот; не доказывает пригодность отдельной плитки.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "srtm-source-login",
+    "title": "NASA Earthdata Login — Documentation Home",
+    "url": "https://urs.earthdata.nasa.gov/documentation",
+    "checked_on": "2026-11-28",
+    "status": "checked_document",
+    "claim_scope": "Учётная запись Earthdata Login для доступа к данным; успешное скачивание SRTM с авторизацией здесь не проверено.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "demo-maus-2022",
+    "title": "Maus et al. (2022) — An update on global mining land use, Scientific Data 9, 433",
+    "url": "https://doi.org/10.1038/s41597-022-01547-4",
+    "checked_on": null,
+    "status": "documented_in_project_research",
+    "claim_scope": "Годовая мозаика Sentinel-2 cloudless 2019 и пример Токепала по исследованию 20; bbox и отдельная сцена нашей демонстрации не являются авторским композитом.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "demo-ivanchenko-2022",
+    "title": "Иванченко, Горбунова, Черемных (2022) — Некоторые возможности линеаментного анализа при картировании разноранговых разломов",
+    "url": "https://sciencejournals.ru/view-article/?a=IsZem2203006Ivanchenko&j=iszem&n=3&v=0&y=2022",
+    "checked_on": null,
+    "status": "documented_in_project_research",
+    "claim_scope": "Оптика Landsat и SRTM около 90 м в Прибайкалье по исследованию 20; точные сцены, AOI и версия авторской SRTM не установлены.",
+    "review_owner": "knowledge_editor"
+  },
+  {
+    "id": "alos-dem-source-collection",
+    "title": "Planetary Computer — ALOS AW3D30",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/alos-dem",
+    "checked_on": "2026-12-01",
+    "status": "live_metadata_checked",
+    "review_owner": "knowledge_editor",
+    "claim_scope": "Описание подключённой коллекции, период, состав ресурсов и реальная запись проверены; геологическая применимость — предварительное редакторское правило."
+  },
+  {
+    "id": "usgs-3dep-source-collection",
+    "title": "Planetary Computer — USGS 3DEP",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/3dep-seamless",
+    "checked_on": "2026-12-01",
+    "status": "live_metadata_checked",
+    "review_owner": "knowledge_editor",
+    "claim_scope": "Описание подключённой коллекции, период, состав ресурсов и реальная запись проверены; геологическая применимость — предварительное редакторское правило."
+  },
+  {
+    "id": "esa-worldcover-source-collection",
+    "title": "Planetary Computer — ESA WorldCover",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/esa-worldcover",
+    "checked_on": "2026-12-01",
+    "status": "live_metadata_checked",
+    "review_owner": "knowledge_editor",
+    "claim_scope": "Описание подключённой коллекции, период, состав ресурсов и реальная запись проверены; геологическая применимость — предварительное редакторское правило."
+  },
+  {
+    "id": "jrc-gsw-source-collection",
+    "title": "Planetary Computer — JRC Global Surface Water",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/jrc-gsw",
+    "checked_on": "2026-12-01",
+    "status": "live_metadata_checked",
+    "review_owner": "knowledge_editor",
+    "claim_scope": "Описание подключённой коллекции, период, состав ресурсов и реальная запись проверены; геологическая применимость — предварительное редакторское правило."
+  },
+  {
+    "id": "modis-lst-source-collection",
+    "title": "Planetary Computer — MODIS LST · 8 суток",
+    "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/modis-11A2-061",
+    "checked_on": "2026-12-01",
+    "status": "live_metadata_checked",
+    "review_owner": "knowledge_editor",
+    "claim_scope": "Описание подключённой коллекции, период, состав ресурсов и реальная запись проверены; геологическая применимость — предварительное редакторское правило."
+  }
+]

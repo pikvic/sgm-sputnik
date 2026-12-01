@@ -6,12 +6,24 @@ from urllib.parse import parse_qs
 import psycopg
 from psycopg.types.json import Jsonb
 
-import assistant
+from catalog import PRODUCTS
+import research_context
+import workspace
+import guided
 import integrations
 import settings as cfg
 import storage
 
 from app import ApiError, json_response, response
+
+
+def guided_services():
+    """The same server callables are passed to HTTP forms and assistant tools."""
+    from app import search, item_for, scene_detail, scene_file_sizes
+    def detail(params):
+        item, source = item_for(params)
+        return scene_detail(item, source)
+    return {"search": search, "detail": detail, "item": item_for, "sizes": scene_file_sizes}
 
 
 def client_address(environ):
@@ -54,7 +66,7 @@ def route(environ, start):
     if not cfg.DATABASE_URL:
         return json_response(start, {"error": "Помощник ещё не настроен администратором."}, 503)
     try:
-        session, cookie = storage.get_session(environ, create=path in ("/api/assistant/session", "/auth/login"))
+        session, cookie = storage.get_session(environ, create=path in ("/api/assistant/session", "/api/workspace", "/api/guided", "/auth/login"))
         if not session:
             raise ApiError(401, "Откройте панель помощника, чтобы начать сессию.")
 
@@ -64,6 +76,44 @@ def route(environ, start):
             return start(status, headers, exc_info)
 
         method = environ["REQUEST_METHOD"]
+        if path == "/api/guided" and method == "GET":
+            return json_response(with_cookie, {"state": guided.read(session), "events": []})
+        if path == "/api/guided/package" and method == "GET":
+            import package_service
+            params = {key: values[0] for key, values in parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4).items()}
+            return json_response(with_cookie, package_service.status(session, params))
+        if path == "/api/guided/package/download" and method == "GET":
+            import package_service
+            params = {key: values[0] for key, values in parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4).items()}
+            path, filename = package_service.download(session, params)
+            file = open(path, "rb")
+            try:
+                import os
+                size = os.fstat(file.fileno()).st_size
+                safe_name = "".join(c for c in filename if c.isascii() and (c.isalnum() or c in "-_."))
+                with_cookie("200 OK", [("Content-Type", "application/zip"), ("Content-Length", str(size)),
+                             ("Content-Disposition", 'attachment; filename="' + safe_name + '"'),
+                             ("Cache-Control", "private, no-store"), ("X-Content-Type-Options", "nosniff")])
+            except Exception:
+                file.close()
+                raise
+            if environ.get("wsgi.file_wrapper"):
+                return environ["wsgi.file_wrapper"](file, 65536)
+            def stream():
+                try:
+                    while chunk := file.read(65536):
+                        yield chunk
+                finally:
+                    file.close()
+            return stream()
+        if path == "/api/workspace/export" and method == "GET":
+            payload = json.dumps(workspace.export_materials(session), ensure_ascii=False, indent=2).encode("utf-8")
+            return response(with_cookie, 200, payload, "application/json; charset=utf-8",
+                            headers=(("Content-Disposition", 'attachment; filename="sputnik-materials.json"'),))
+        if path == "/api/workspace" and method == "GET":
+            return json_response(with_cookie, {**workspace.state(session), "context": session["context"],
+                                               "expires": session["expires"].isoformat(),
+                                               "previous_session_expired": bool(cookie and storage.COOKIE + "=" in environ.get("HTTP_COOKIE", ""))})
         if path == "/api/assistant/session" and method == "GET":
             state = storage.status(session)
             state["yandex_id"] = session["uid"]
@@ -83,6 +133,41 @@ def route(environ, start):
             return json_response(with_cookie, integrations.geocode(session, params))
         require_post(environ)
         body = body_json(environ)
+        if path == "/api/guided/command":
+            # A browser cannot grant itself assistant authorization by changing source.
+            return json_response(with_cookie, guided.command(session, {**body, "source": "ui"}, guided_services()))
+        if path == "/api/guided/chat":
+            import assistant
+            return json_response(with_cookie, assistant.guided_chat(session, body, client_address(environ), guided_services()))
+        if path == "/api/workspace/search":
+            from app import search
+            return json_response(with_cookie, workspace.run_search(session, body, search))
+        if path == "/api/workspace/material":
+            from app import item_for, scene_detail
+            def detail(params):
+                item, source = item_for(params)
+                return scene_detail(item, source)
+            return json_response(with_cookie, workspace.select_material(session, body, detail))
+        if path == "/api/workspace/decision":
+            decision = body.get("decision")
+            if decision not in ("enough", "refine", "next"):
+                raise ApiError(400, "Неизвестное решение по подбору.")
+            value = workspace.state(session)["workspace"]
+            if decision == "enough" and not value.get("materials"):
+                raise ApiError(400, "Сначала выберите материалы.")
+            value["decision"] = decision
+            return json_response(with_cookie, workspace.save(session, body, value))
+        if path == "/api/workspace/reset":
+            with storage.database() as db:
+                changed = db.execute(
+                    "UPDATE sessions SET workspace='{}',workspace_revision=workspace_revision+1,"
+                    "messages='[]',context='{}',revision=revision+1 WHERE id=%s AND workspace_revision=%s "
+                    "AND (busy_until IS NULL OR busy_until<now()) RETURNING workspace,workspace_revision",
+                    (session["id"], body.get("revision")),
+                ).fetchone()
+            if not changed:
+                raise ApiError(409, "Подбор изменился или выполняется запрос. Обновите состояние.")
+            return json_response(with_cookie, {"workspace": {}, "revision": changed["workspace_revision"]})
         if path == "/api/assistant/consent":
             if body.get("accepted") is not True:
                 raise ApiError(400, "Подтвердите условия передачи данных.")
@@ -92,40 +177,43 @@ def route(environ, start):
         if path == "/api/assistant/reset":
             with storage.database() as db:
                 changed = db.execute(
-                    """UPDATE sessions SET messages='[]',context='{}',revision=revision+1
+                    """UPDATE sessions SET messages='[]',revision=revision+1
                     WHERE id=%s AND (busy_until IS NULL OR busy_until<now()) RETURNING id""", (session["id"],),
                 ).fetchone()
                 if not changed:
                     raise ApiError(409, "Дождитесь завершения текущего запроса.")
             return json_response(with_cookie, {"ok": True})
-        if path == "/api/assistant/context":
-            context = assistant.clean_context(body, session["id"])
+        if path in ("/api/assistant/context", "/api/workspace/context"):
+            context = research_context.clean(body, session["id"])
             with storage.database() as db:
+                latest = guided.load(session["id"], db)
+                guided.check_revision(latest, body.get("revision"))
                 changed = db.execute(
-                    """UPDATE sessions SET context=%s,revision=revision+1 WHERE id=%s
-                    AND (busy_until IS NULL OR busy_until<now()) RETURNING id""", (Jsonb(context), session["id"]),
+                    """UPDATE sessions SET context=%s,revision=revision+1,workspace_revision=workspace_revision+1
+                    WHERE id=%s AND workspace_revision=%s RETURNING *""", (Jsonb(context), session["id"], body["revision"]),
                 ).fetchone()
                 if not changed:
-                    raise ApiError(409, "Дождитесь завершения текущего запроса.")
-            return json_response(with_cookie, {"context": context})
+                    raise ApiError(409, "Подбор изменился. Обновите состояние.", "revision_conflict")
+            return json_response(with_cookie, {"context": context, "revision": changed["workspace_revision"]})
         if path == "/auth/logout":
             with storage.database() as db:
                 db.execute("UPDATE sessions SET uid=NULL,yandex_login=NULL WHERE id=%s", (session["id"],))
             return json_response(with_cookie, {"ok": True})
         if path == "/api/assistant/chat":
+            import assistant
             return json_response(with_cookie, assistant.chat(session, body, client_address(environ)))
         if path == "/api/events":
             if body.get("kind") not in ("assistant_open", "plan_apply", "object_confirm", "scene_open"):
                 raise ApiError(400, "Неизвестный тип события.")
             # Only allow product identifiers. User messages and coordinates are not telemetry.
-            data = {"product": body["product"]} if body.get("product") in assistant.PRODUCTS else {}
+            data = {"product": body["product"]} if body.get("product") in PRODUCTS else {}
             storage.record(session["id"], body["kind"], data)
             return json_response(with_cookie, {"ok": True})
         raise ApiError(404, "Страница не найдена.")
     except storage.LimitError as error:
         return json_response(start, {"error": str(error)}, 429)
     except ApiError as error:
-        return json_response(start, {"error": str(error)}, error.status)
+        return json_response(start, {"error": str(error), **({"code": error.code, "details": error.details} if error.code else {})}, error.status)
     except (ValueError, KeyError, TypeError) as error:
         message = str(error) if isinstance(error, ValueError) else "Получен неподдерживаемый ответ внешнего сервиса."
         return json_response(start, {"error": message}, 400)
@@ -143,7 +231,7 @@ def log_service(environ, status, elapsed_ms):
         data = {"path": environ["PATH_INFO"], "status": status, "elapsed_ms": elapsed_ms}
         params = parse_qs(environ.get("QUERY_STRING", ""))
         product = params.get("product", [""])[0]
-        if product in assistant.PRODUCTS:
+        if product in PRODUCTS:
             data["product"] = product
         storage.record(session["id"] if session else None, "service_request", data)
     except (psycopg.Error, OSError, ValueError):

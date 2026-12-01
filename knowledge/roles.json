@@ -1,0 +1,95 @@
+[
+  {
+    "id": "visible_surface",
+    "title": "Видимая поверхность",
+    "observable_ids": [
+      "surface-reflectance"
+    ],
+    "product_ids": [
+      "sentinel-2"
+    ]
+  },
+  {
+    "id": "before",
+    "title": "Ранняя эпоха",
+    "observable_ids": [
+      "surface-reflectance"
+    ],
+    "product_ids": [
+      "landsat"
+    ]
+  },
+  {
+    "id": "after",
+    "title": "Поздняя эпоха",
+    "observable_ids": [
+      "surface-reflectance"
+    ],
+    "product_ids": [
+      "landsat"
+    ]
+  },
+  {
+    "id": "optical_context",
+    "title": "Оптическое изображение",
+    "observable_ids": [
+      "surface-reflectance"
+    ],
+    "product_ids": [
+      "landsat"
+    ]
+  },
+  {
+    "id": "terrain_context",
+    "title": "Модель рельефа",
+    "observable_ids": [
+      "surface-elevation"
+    ],
+    "product_ids": [
+      "copernicus-dem",
+      "alos-dem",
+      "srtm"
+    ]
+  },
+  {
+    "id": "bare_earth_context",
+    "title": "Рельеф местности",
+    "observable_ids": [
+      "terrain-elevation"
+    ],
+    "product_ids": [
+      "usgs-3dep"
+    ]
+  },
+  {
+    "id": "cover_context",
+    "title": "Покров участка",
+    "observable_ids": [
+      "land-cover"
+    ],
+    "product_ids": [
+      "esa-worldcover"
+    ]
+  },
+  {
+    "id": "water_context",
+    "title": "Поверхностная вода",
+    "observable_ids": [
+      "surface-water"
+    ],
+    "product_ids": [
+      "jrc-gsw"
+    ]
+  },
+  {
+    "id": "thermal_context",
+    "title": "Тепловой контекст",
+    "observable_ids": [
+      "surface-temperature"
+    ],
+    "product_ids": [
+      "landsat",
+      "modis-lst"
+    ]
+  }
+]

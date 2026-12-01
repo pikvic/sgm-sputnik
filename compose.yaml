@@ -8,7 +8,7 @@ services:
         published: "${SPUTNIK_PORT:-18080}"
         host_ip: "${SPUTNIK_BIND_HOST:-127.0.0.1}"
     restart: unless-stopped
-    environment:
+    environment: &sputnik-environment
       PGHOST: db
       PGUSER: sputnik
       PGPASSWORD: "${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}"
@@ -16,14 +16,14 @@ services:
       SPUTNIK_PORT: "${SPUTNIK_PORT:-18080}"
       APP_URL: "${APP_URL:-}"
       AI_BASE_URL: "${AI_BASE_URL:-https://api.deepseek.com}"
-      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_API_KEY: "${AI_API_KEY:-${DEEPSEEK_API:-${DEEPSEEK_KEY:-}}}"
       AI_LOCAL_MODE: "${AI_LOCAL_MODE:-false}"
       AI_MODEL: "${AI_MODEL:-deepseek-flash}"
       AI_REASONING_EFFORT: "${AI_REASONING_EFFORT:-}"
       AI_MAX_OUTPUT_TOKENS: "${AI_MAX_OUTPUT_TOKENS:-4096}"
       AI_MAX_PROMPT_BYTES: "${AI_MAX_PROMPT_BYTES:-30000}"
-      AI_SESSION_TOKENS: "${AI_SESSION_TOKENS:-60000}"
-      AI_ANON_DAILY_TOKENS: "${AI_ANON_DAILY_TOKENS:-200000}"
+      AI_SESSION_TOKENS: "${AI_SESSION_TOKENS:-200000}"
+      AI_ANON_DAILY_TOKENS: "${AI_ANON_DAILY_TOKENS:-1000000}"
       AI_SESSION_REQUESTS: "${AI_SESSION_REQUESTS:-30}"
       AI_IP_DAILY_REQUESTS: "${AI_IP_DAILY_REQUESTS:-40}"
       TRUSTED_PROXY_NETWORKS: "${TRUSTED_PROXY_NETWORKS:-}"
@@ -36,6 +36,38 @@ services:
       GEOCODER_URL: "${GEOCODER_URL:-https://nominatim.openstreetmap.org}"
       GEOCODER_USER_AGENT: "${GEOCODER_USER_AGENT:-}"
       GEOCODER_ATTRIBUTION: "${GEOCODER_ATTRIBUTION:-© OpenStreetMap contributors}"
+      PREPARATION_DIR: /tmp/sputnik-packages
+      PREPARATION_TTL_HOURS: "${PREPARATION_TTL_HOURS:-24}"
+      PREPARATION_MAX_SOURCE_BYTES: "${PREPARATION_MAX_SOURCE_BYTES:-2147483648}"
+      PREPARATION_MAX_JOB_BYTES: "${PREPARATION_MAX_JOB_BYTES:-5368709120}"
+      PREPARATION_MAX_TOTAL_BYTES: "${PREPARATION_MAX_TOTAL_BYTES:-10737418240}"
+      PREPARATION_MAX_PIXELS: "${PREPARATION_MAX_PIXELS:-100000000}"
+      PREPARATION_MAX_MEMORY_MB: "${PREPARATION_MAX_MEMORY_MB:-512}"
+      PREPARATION_TIMEOUT_SECONDS: "${PREPARATION_TIMEOUT_SECONDS:-1200}"
+      PREPARATION_MAX_JOBS: "${PREPARATION_MAX_JOBS:-2}"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - sputnik-packages:/tmp/sputnik-packages
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["python", "preparation_worker.py"]
+    environment: *sputnik-environment
+    volumes:
+      - sputnik-packages:/tmp/sputnik-packages
+    mem_limit: 768m
+    pids_limit: 64
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/sputnik-packages/.worker-heartbeat').st_mtime<45"]
+      interval: 20s
+      timeout: 4s
+      retries: 3
+      start_period: 30s
     depends_on:
       db:
         condition: service_healthy
@@ -57,3 +89,4 @@ services:
 
 volumes:
   sputnik-db:
+  sputnik-packages:

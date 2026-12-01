@@ -89,6 +89,27 @@ CREATE TABLE IF NOT EXISTS object_candidates (
 );
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS consent_scope text NOT NULL DEFAULT '';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS yandex_login text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS workspace jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS workspace_revision integer NOT NULL DEFAULT 0;
+ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS base_workspace_revision integer;
+ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS continuation_of text;
+ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS chain_started timestamptz;
+ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS chain_depth integer NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX IF NOT EXISTS ai_requests_continuation ON ai_requests(continuation_of) WHERE continuation_of IS NOT NULL;
+CREATE TABLE IF NOT EXISTS preparation_jobs (
+    id text PRIMARY KEY,
+    session_id text NOT NULL,
+    created timestamptz NOT NULL DEFAULT now(),
+    expires timestamptz NOT NULL,
+    status text NOT NULL DEFAULT 'queued',
+    job_revision integer NOT NULL DEFAULT 0,
+    manifest jsonb NOT NULL DEFAULT '{}',
+    result jsonb NOT NULL DEFAULT '{}',
+    lease_until timestamptz,
+    error text
+);
+CREATE INDEX IF NOT EXISTS preparation_jobs_queue ON preparation_jobs(status,created);
+CREATE INDEX IF NOT EXISTS preparation_jobs_owner ON preparation_jobs(session_id,expires);
 """
 
 
@@ -180,6 +201,7 @@ def status(session):
         "consent": has_consent(session),
         "local_model": cfg.AI_LOCAL_MODE,
         "context": session["context"],
+        "workspace_revision": session.get("workspace_revision", 0),
         "messages": session["messages"],
         "remaining_tokens": None if admin else max(0, cfg.AI_SESSION_TOKENS - session["tokens"]),
         "remaining_requests": None if admin else max(0, cfg.AI_SESSION_REQUESTS - session["requests"]),
@@ -190,7 +212,7 @@ def status(session):
     }
 
 
-def reserve(session_id, ip, tokens, revision):
+def reserve(session_id, ip, tokens, revision, *, continuation_of=None):
     request_id = secrets.token_urlsafe(24)
     with database() as db:
         db.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
@@ -202,7 +224,23 @@ def reserve(session_id, ip, tokens, revision):
         now = datetime.now(timezone.utc)
         if session["busy_until"] and session["busy_until"] > now:
             raise LimitError("Предыдущий запрос ещё выполняется.")
-        if session["last_request"] and (now - session["last_request"]).total_seconds() < 3:
+        chain_started, chain_depth = now, 0
+        if continuation_of is not None:
+            if not isinstance(continuation_of, str) or not 1 <= len(continuation_of) <= 200:
+                raise LimitError("Некорректное продолжение обращения к модели.")
+            previous = db.execute("SELECT * FROM ai_requests WHERE id=%s AND session_id=%s FOR UPDATE",
+                                  (continuation_of, session_id)).fetchone()
+            latest = db.execute("SELECT id FROM ai_requests WHERE session_id=%s ORDER BY created DESC,id DESC LIMIT 1",
+                                (session_id,)).fetchone()
+            used = db.execute("SELECT id FROM ai_requests WHERE continuation_of=%s", (continuation_of,)).fetchone()
+            if not previous or previous["status"] not in ("complete", "error") or not latest or latest["id"] != continuation_of or used:
+                raise LimitError("Продолжение должно относиться к последнему завершённому обращению этой сессии.")
+            chain_started = previous.get("chain_started") or previous["created"]
+            chain_depth = previous.get("chain_depth", 0) + 1
+            same_ip = previous["ip_hash"] == digest(str(previous["day"]) + "|" + ip)
+            if not same_ip or chain_depth > 6 or not 0 <= (now - chain_started).total_seconds() <= cfg.AI_TIMEOUT_SECONDS:
+                raise LimitError("Истёк срок или достигнут предел цепочки обращений к модели.")
+        if continuation_of is None and session["last_request"] and (now - session["last_request"]).total_seconds() < 3:
             raise LimitError("Подождите несколько секунд перед следующим запросом.")
         admin = is_admin(session)
         day = now.date()
@@ -224,8 +262,10 @@ def reserve(session_id, ip, tokens, revision):
         if not admin:
             db.execute("UPDATE daily_usage SET tokens=tokens+%s WHERE day=%s", (tokens, day))
         db.execute(
-            "INSERT INTO ai_requests(id,session_id,ip_hash,day,reserved,charged,is_admin) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-            (request_id, session_id, ip_hash, day, tokens, tokens, admin),
+            "INSERT INTO ai_requests(id,session_id,ip_hash,day,reserved,charged,is_admin,base_workspace_revision,continuation_of,chain_started,chain_depth) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (request_id, session_id, ip_hash, day, tokens, tokens, admin, session.get("workspace_revision", 0),
+             continuation_of, chain_started, chain_depth),
         )
     return request_id
 
@@ -250,10 +290,29 @@ def finish(request_id, *, usage=None, elapsed_ms=0, error=None, result=None):
             db.execute("UPDATE daily_usage SET tokens=tokens+%s WHERE day=%s", (delta, row["day"]))
         quota_delta = 0 if row["is_admin"] else delta
         if result:
-            db.execute(
-                "UPDATE sessions SET tokens=tokens+%s,busy_until=NULL,context=%s,messages=%s,revision=revision+1 WHERE id=%s",
-                (quota_delta, Jsonb(result["context"]), Jsonb(result["messages"]), row["session_id"]),
-            )
+            current = db.execute("SELECT workspace_revision FROM sessions WHERE id=%s FOR UPDATE", (row["session_id"],)).fetchone()
+            stale = current is None or (row.get("base_workspace_revision") is not None
+                                       and current["workspace_revision"] != row["base_workspace_revision"])
+            messages = result["messages"]
+            if stale:
+                # Legacy chat appends one new answer. Earlier assistant messages
+                # retain their original status when the new answer arrives late.
+                messages = list(messages)
+                for index in range(len(messages) - 1, -1, -1):
+                    if messages[index].get("role") == "assistant":
+                        messages[index] = dict(messages[index], stale=True)
+                        break
+                db.execute("UPDATE sessions SET tokens=tokens+%s,busy_until=NULL,messages=%s,revision=revision+1 WHERE id=%s",
+                           (quota_delta, Jsonb(messages), row["session_id"]))
+            elif "context" in result:
+                db.execute(
+                    "UPDATE sessions SET tokens=tokens+%s,busy_until=NULL,workspace_revision=workspace_revision+"
+                    "CASE WHEN context IS DISTINCT FROM %s THEN 1 ELSE 0 END,context=%s,messages=%s,revision=revision+1 WHERE id=%s",
+                    (quota_delta, Jsonb(result["context"]), Jsonb(result["context"]), Jsonb(messages), row["session_id"]),
+                )
+            else:
+                db.execute("UPDATE sessions SET tokens=tokens+%s,busy_until=NULL,messages=%s,revision=revision+1 WHERE id=%s",
+                           (quota_delta, Jsonb(messages), row["session_id"]))
         else:
             db.execute("UPDATE sessions SET tokens=tokens+%s,busy_until=NULL WHERE id=%s", (quota_delta, row["session_id"]))
 

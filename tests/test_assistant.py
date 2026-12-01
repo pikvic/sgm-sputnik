@@ -242,7 +242,7 @@ class AssistantTests(unittest.TestCase):
 
     def test_context_saved_without_calling_model_and_restored(self):
         session, cookie = self.session()
-        body = {"id": "s1", "object_id": "o1", "goal": "Одна задача", "target": "участок", "bbox": [0, 0, 2, 1],
+        body = {"revision": 0, "id": "s1", "object_id": "o1", "goal": "Одна задача", "target": "участок", "bbox": [0, 0, 2, 1],
                 "searches": [{"id": "s1", "object_id": "o1", "target": "участок", "bbox": [0, 0, 2, 1]}]}
         with patch.object(assistant, "call_model") as model:
             self.assertEqual(self.invoke("/api/assistant/context", cookie, body, cfg.APP_URL)[0], 200)

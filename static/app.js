@@ -24,6 +24,7 @@ let searchParams;
 let nextPage;
 let count = 0;
 let researchAOI = null;
+let resultQuery = null;
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -48,6 +49,9 @@ function clearResults() {
   searchRequest?.abort();
   detailRequest?.abort();
   searchParams = null;
+  resultQuery = null;
+  $("explain-results").disabled = true;
+  $("result-conditions").textContent = "";
   nextPage = null;
   count = 0;
   selectedGeometry = null;
@@ -64,6 +68,7 @@ function clearResults() {
 }
 
 function chooseProduct(item) {
+  if (!item) return;
   if (product === item) return;
   product = item;
   $("selected").hidden = false;
@@ -101,10 +106,10 @@ function renderCatalog() {
     const tags = node("span", "", "tags");
     tags.append(...item.tags.map(tag => node("span", tag, "tag")));
     button.append(node("strong", item.name), node("span", item.type + " · " + item.resolution, "product-type"), tags);
-    button.addEventListener("click", () => chooseProduct(item));
+    button.addEventListener("click", () => { chooseProduct(item); window.setSearchStep?.("area"); });
     return button;
   }));
-  if (!visible.includes(product) && visible.length) chooseProduct(visible[0]);
+  if (product && !visible.includes(product) && visible.length) chooseProduct(visible[0]);
 }
 
 function currentArea() {
@@ -288,10 +293,12 @@ function setupMap() {
   });
 }
 
-function sceneDate(value) {
+function sceneDate(value, end) {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : shortDate.format(date);
+  if (Number.isNaN(date.getTime())) return "";
+  const label = shortDate.format(date);
+  return end && value.slice(0, 10) !== end.slice(0, 10) ? label + " — " + sceneDate(end) : label;
 }
 
 function cloudLabel(value) {
@@ -415,7 +422,9 @@ const fileNames = {
 };
 
 function fileLabel(file, productId) {
-  if (productId === "copernicus-dem" && file.key === "data") return "Высоты поверхности";
+  if (productId === "srtm" && file.key === "hgt") return "Высоты SRTM (HGT в ZIP)";
+  if (["copernicus-dem", "alos-dem"].includes(productId) && file.key === "data") return "Высоты поверхности";
+  if (productId === "usgs-3dep" && file.key === "data") return "Высоты рельефа";
   return Object.hasOwn(fileNames, file.key) ? fileNames[file.key] : file.title;
 }
 
@@ -447,14 +456,16 @@ async function fillSizes(params, sizes, signal) {
 
 function renderScene(details, item, productId, signal) {
   const container = $("scene");
-  container.replaceChildren(node("h3", product.name + (product.start && sceneDate(item.date) ? " · " + sceneDate(item.date) : "")));
+  container.replaceChildren(node("h3", product.name + (product.start && sceneDate(item.date) ? " · " + sceneDate(item.date, item.end_date) : "")));
   container.append(node("p", item.id, "muted"));
+  if (!product.start && item.start_date && item.end_date) container.append(node("p", "Период исходных наблюдений: " + sceneDate(item.start_date) + " — " + sceneDate(item.end_date), "muted"));
   if (details.preview) {
     const image = node("img", "", "scene-image");
     image.alt = "Предпросмотр сцены";
     image.addEventListener("error", () => image.replaceWith(node("p", "Изображение предпросмотра недоступно у поставщика.", "muted")), {once: true});
     image.src = details.preview;
     container.append(image);
+    if (details.preview_note) container.append(node("p", details.preview_note, "muted"));
   } else {
     container.append(node("p", "Поставщик не предоставил изображение для предпросмотра.", "muted"));
   }
@@ -479,6 +490,7 @@ function renderScene(details, item, productId, signal) {
   const source = node("p");
   source.append(metadata);
   container.append(source);
+  if (details.requires_login) container.append(node("p", "Метаданные открыты. Для получения файлов требуется вход в NASA Earthdata; скачивание сервисом не подтверждено.", "access-note"));
   container.append(node("h3", "Файлы для скачивания"));
   if (!details.files.length) {
     container.append(node("p", "Каталог не вернул ссылок на файлы.", "muted"));
@@ -501,7 +513,9 @@ function renderScene(details, item, productId, signal) {
     link.href = "/api/download?" + new URLSearchParams({...params, asset: file.key});
     link.target = "_blank";
     link.rel = "noopener";
-    row.append(label, link);
+    const select = node("button", "В подбор"); select.type = "button";
+    select.addEventListener("click", () => selectionWorkspace.add(item, file.key, select));
+    row.append(label, link, select);
     files.append(row);
   }
   container.append(files);
@@ -533,9 +547,9 @@ function appendResults(items) {
     const button = node("button", "", "scene-button");
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
-    const date = product.start ? sceneDate(item.date) : "";
+    const date = product.start ? sceneDate(item.date, item.end_date) : "";
     const caption = [item.platform, cloudLabel(item.cloud)].filter(Boolean).join(" · ");
-    button.append(node("strong", date || "Плитка модели"), node("span", caption || item.id));
+    button.append(node("strong", date || "Плитка продукта"), node("span", caption || item.id));
     button.addEventListener("click", () => chooseScene(item, button));
     $("items").append(button);
   }
@@ -550,11 +564,12 @@ async function loadResults(token) {
   if (token) params.token = token;
   $("search-button").disabled = true;
   $("more").disabled = true;
-  $("result-status").textContent = "Ищем в каталоге Planetary Computer…";
+  $("result-status").textContent = "Ищем у поставщика данных…";
   try {
-    const data = await request("/api/search", params, signal);
+    const data = await selectionWorkspace.search(params);
     if (signal.aborted) return;
-    nextPage = data.next === token ? null : data.next;
+    resultQuery = data.query;
+    nextPage = data.next === token || data.limited ? null : data.next;
     appendResults(data.items);
     $("results-body").hidden = !count && !nextPage;
     $("more").hidden = !nextPage;
@@ -562,6 +577,7 @@ async function loadResults(token) {
       : data.reason === "outside_archive" ? "Даты вне периода этой коллекции."
       : nextPage ? "На этой странице записей нет. Можно продолжить поиск."
       : "Данных по выбранной области и периоду не найдено.";
+    if (data.limited) $("result-status").textContent += ". Сохранены первые 200 записей. Уточните область или период, чтобы продолжить отбор.";
   } catch (error) {
     if (!signal.aborted) $("result-status").textContent = error.message;
   } finally {
@@ -623,6 +639,7 @@ $("search-form").addEventListener("submit", async event => {
   searchParams = {product: product.id, bbox: bbox.join(",")};
   if (researchAOI) searchParams.region = JSON.stringify(researchAOI);
   if (product.start) Object.assign(searchParams, {start, end});
+  window.setSearchStep?.("results");
   await loadResults();
   if (searchParams) $("results-title").scrollIntoView({block: "nearest"});
 });
@@ -636,6 +653,12 @@ $("product-source").addEventListener("click", () => {
     node("p", product.summary),
     node("p", product.caveat, "muted"),
   ];
+  for (const [heading, values] of [["Что наблюдается", product.observables], ["Применимость", product.suitable_for], ["Ограничения", product.limits], ["Что проверить", product.selection_checks]]) {
+    if (!values?.length) continue;
+    body.push(node("h3", heading));
+    const list = node("ul"); for (const value of values) list.append(node("li", typeof value === "string" ? value : value.text || value.description || value.id)); body.push(list);
+  }
+  for (const source of product.sources || []) { const link = node("a", source.title); link.href = source.url; link.target = "_blank"; link.rel = "noopener"; body.push(node("p")); body.at(-1).append(link); }
   openCard(product.name, "О продукте у поставщика", body, product.source, "Открыть страницу поставщика");
 });
 

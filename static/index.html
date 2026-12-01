@@ -7,6 +7,9 @@
   <title>Спутниковые данные · GeologyScience.ru</title>
   <link rel="stylesheet" href="/vendor/maplibre-gl.css">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/guided-scenes.css">
+  <link rel="stylesheet" href="/guided-package.css">
+  <link rel="stylesheet" href="/guided-assistant.css">
   <script defer src="/vendor/maplibre-gl.js"></script>
   <script defer src="/vendor/markdown-it.min.js"></script>
   <script defer src="/app.js"></script>
@@ -16,8 +19,8 @@
     <div class="portal-inner">
       <a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a>
       <nav class="mode-switch" aria-label="Режим работы">
-        <button type="button" id="manual-mode" aria-pressed="true" aria-controls="manual-workspace">Ручной поиск</button>
-        <button type="button" id="assistant-mode" aria-pressed="false" aria-controls="assistant-workspace">ИИ-помощник</button>
+        <button type="button" id="manual-mode" aria-pressed="true" aria-controls="manual-workspace">Каталог</button>
+        <button type="button" id="assistant-mode" aria-pressed="false" aria-controls="guided-workspace">Подобрать под задачу</button>
       </nav>
       <a class="portal-return" href="https://geologyscience.ru/">На портал</a>
     </div>
@@ -29,8 +32,22 @@
         <h1>Спутниковые данные</h1>
         <p>Выберите продукт, область и даты съёмки. Просмотрите сцены и скачайте нужные файлы.</p>
       </div>
-      <p class="provider">Источник: <a href="https://planetarycomputer.microsoft.com/catalog" target="_blank" rel="noopener">Microsoft Planetary Computer <span aria-hidden="true">↗</span></a></p>
+      <p class="provider">Microsoft Planetary Computer</p>
     </section>
+
+    <section class="panel task-templates" aria-labelledby="templates-title">
+      <h2 id="templates-title">Начните с типовой задачи</h2>
+      <p class="muted">Примеры основаны на публикациях. Участки ориентировочные; проверьте условия перед поиском. Можно продолжить без обращения к модели.</p>
+      <div id="task-templates" class="assistant-actions"></div>
+      <p id="template-note" class="muted" role="status"></p>
+    </section>
+    <nav class="search-steps" aria-label="Этапы подбора">
+      <button type="button" data-search-step="product" aria-current="step">1. Продукт</button>
+      <button type="button" data-search-step="area">2. Область и период</button>
+      <button type="button" data-search-step="results">3. Выдача и материалы</button>
+    </nav>
+    <p id="workspace-status" class="muted" role="status"></p>
+    <details id="workspace-limitations" hidden><summary>Задача и ограничения подбора</summary><div id="workspace-limitations-body"></div></details>
 
     <div class="workspace">
       <aside class="panel catalog" aria-labelledby="catalog-title">
@@ -72,7 +89,7 @@
                 <label class="field"><span>Дата с</span><input type="date" id="start" required></label>
                 <label class="field"><span>Дата по</span><input type="date" id="end" required></label>
               </div>
-              <p class="muted" id="undated" hidden>Поиск плиток модели по территории</p>
+              <p class="muted" id="undated" hidden>Поиск плиток продукта по территории; период задан самим продуктом</p>
               <button type="submit" class="primary" id="search-button" disabled>Найти данные</button>
             </div>
             <details class="coords">
@@ -105,6 +122,11 @@
             <h2 id="results-title">Результаты поиска</h2>
             <p class="muted" id="result-status" role="status">Укажите область и выполните поиск.</p>
           </div>
+          <p id="result-conditions" class="muted"></p>
+          <div class="assistant-actions">
+            <button type="button" id="refine-search">Изменить условия</button>
+            <button type="button" id="explain-results" disabled>Объяснить эту выдачу</button>
+          </div>
           <div class="results-body" id="results-body" hidden>
             <div class="scene-list">
               <div id="items" aria-label="Наблюдения и плитки"></div>
@@ -115,14 +137,32 @@
             </div>
           </div>
         </section>
+        <section class="panel selection-panel" aria-labelledby="selection-title">
+          <h2 id="selection-title">Выбранные материалы</h2>
+          <label class="field"><span>Роль добавляемых файлов</span><select id="material-role"><option>Материал</option><option>До события</option><option>После события</option><option>Оптика</option><option>Рельеф</option></select></label>
+          <div id="selected-materials"><p class="muted">Добавляйте нужные файлы из карточки наблюдения.</p></div>
+          <p class="muted">Охват и метаданные помогают отбору. Качество пикселей и пригодность для исследования требуют отдельной проверки.</p>
+          <div class="assistant-actions"><button type="button" id="selection-enough">Материалов достаточно</button><button type="button" id="selection-next">Нужен следующий поиск</button><button type="button" id="selection-export">Сохранить паспорт</button></div>
+          <p id="selection-decision" role="status"></p>
+          <details><summary>Остальные поиски задачи</summary><div id="pending-searches"></div></details>
+          <div class="assistant-actions"><button type="button" id="workspace-reset" class="link-button">Новый подбор</button></div>
+          <p id="workspace-expiry" class="muted"></p>
+        </section>
       </div>
     </div>
     <footer><a href="https://geologyscience.ru/satellite_data_api/">О спутниковом разделе GeologyScience</a></footer>
   </main>
+  <section id="guided-workspace" class="shell guided-workspace" aria-labelledby="guided-title" hidden>
+    <header class="guided-heading"><div><p class="eyebrow">Sputnik · подбор под задачу</p><h1 id="guided-title">От задачи к пакету данных</h1></div><p class="muted">Данные и методы · решения исследователя</p></header>
+    <nav class="guided-steps" aria-label="Четыре такта подбора"><button data-action="step" data-step="context" type="button">1. Контекст</button><button data-action="step" data-step="plan" type="button">2. Продукты и поиск</button><button data-action="step" data-step="results" type="button">3. Выдача и пакет</button><button data-action="step" data-step="delivery" type="button">4. Получение</button></nav>
+    <p id="guided-summary" class="guided-summary">Восстанавливаем подбор…</p><p id="guided-status" role="status" aria-live="polite"></p>
+    <div class="guided-layout"><div class="guided-main"><div id="guided-context"></div><div id="guided-plan" hidden></div><div id="guided-results" hidden><section class="panel"><h2>Выдача и пакет</h2><p>Выполните именованные поиски, затем выберите снимки.</p></section></div><div id="guided-delivery" hidden><section class="panel"><h2>Получение</h2><p>Состав пакета появится после выбора снимков.</p></section></div></div><aside id="guided-assistant" class="panel" aria-label="Ассистент подбора"><h2>Ассистент</h2><p class="muted">Формы сохраняют общий контекст. Сопровождение чатом подключается к этому же подбору.</p></aside></div>
+    <div id="guided-map-root"></div>
+  </section>
   <section id="assistant-workspace" class="shell assistant-workspace" aria-labelledby="assistant-title" hidden>
     <div class="assistant-page-heading">
       <div><p class="eyebrow">От вопроса к спутниковым данным</p><h1 id="assistant-title">Подбор с помощником</h1></div>
-      <p class="provider">Источник: <a href="https://planetarycomputer.microsoft.com/catalog" target="_blank" rel="noopener">Microsoft Planetary Computer</a></p>
+      <p class="provider">Общие поиск и выдача · Microsoft Planetary Computer</p>
     </div>
     <div class="assistant-layout">
       <section class="panel assistant-chat" aria-label="Диалог с помощником">
@@ -157,7 +197,7 @@
         <form id="assistant-form" class="assistant-composer">
           <label class="field"><span>Сообщение помощнику</span><textarea id="assistant-input" maxlength="2000" rows="3" placeholder="Например: нужны данные по месторождению Мир за лето 2025 года и территории в радиусе 20 км" required></textarea></label>
           <div class="composer-bottom"><p class="muted"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> — отправить · Enter — новая строка</p><button type="submit" id="assistant-send" class="primary" disabled>Отправить</button></div>
-          <div class="composer-meta"><p id="assistant-budget" class="muted"></p><button type="button" id="assistant-reset" class="link-button">Новый диалог</button></div>
+          <div class="composer-meta"><p id="assistant-budget" class="muted"></p><button type="button" id="assistant-reset" class="link-button">Очистить диалог</button></div>
         </form>
       </section>
       <aside class="panel research-panel" aria-labelledby="research-title">
@@ -206,6 +246,11 @@
     <div id="info-body" class="info-body"></div>
     <div class="info-footer"><a id="info-source" target="_blank" rel="noopener"></a></div>
   </dialog>
-  <script defer src="/assistant-ui.js"></script>
+  <script defer src="/workspace-ui.js"></script>
+  <script defer src="/guided-store.js"></script>
+  <script defer src="/guided-ui.js"></script>
+  <script defer src="/guided-scenes.js"></script>
+  <script defer src="/guided-package.js"></script>
+  <script defer src="/guided-assistant.js"></script>
 </body>
 </html>

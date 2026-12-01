@@ -55,7 +55,7 @@
     if (saving || busy) return;
     saving = true; buttons();
     try {
-      const result = await api("/api/assistant/context", context()); setContext(result.context); return result;
+      const result = await api("/api/workspace/context", context()); setContext(result.context); window.dispatchEvent(new Event("sputnik:context-saved")); return result;
     } catch (error) { status(error.message, true); throw error; }
     finally { saving = false; buttons(); }
   }
@@ -122,6 +122,7 @@
   }
   function showAnswer(result, snapshot, restored = false) {
     const row = message("assistant", result.reply);
+    if (result.evidence_source) row.append(node("p", result.evidence_source === "saved_results" ? "Объяснение сохранённой выдачи" + (result.evidence_checked_at ? " от " + new Date(result.evidence_checked_at).toLocaleString("ru-RU") : "") : "Для объяснения выполнен новый поиск; его выдача может отличаться от предыдущей.", "muted"));
     if (result.place_candidates?.length && !active()?.object_ref) {
       const candidates = node("details", "", "message-candidates"); candidates.open = true;
       candidates.append(node("summary", "Найденные геологические объекты · выберите подходящий"));
@@ -152,6 +153,16 @@
       for (const source of result.sources) links.append(sourceLink(source.url, source.title));
       sources.append(links); row.append(sources);
     }
+    if (result.product_checks?.length) {
+      const checks = node("details"); checks.append(node("summary", "Ограничения и проверки продуктов"));
+      for (const profile of result.product_checks) {
+        checks.append(node("h3", catalog.find(p => p.id === profile.product)?.name || profile.product));
+        const list = node("ul");
+        for (const text of [...profile.limits, ...profile.selection_checks]) list.append(node("li", typeof text === "string" ? text : text.text || text.id));
+        checks.append(list);
+      }
+      row.append(checks);
+    }
     if (!restored) reveal(row);
   }
   function thinking(enabled, mode) {
@@ -166,16 +177,17 @@
     }, 1000);
     reveal(el("assistant-thinking"));
   }
-  async function send(mode) {
+  async function send(mode, queryOverride) {
     if (busy || saving || !session?.consent || !session?.enabled) return;
     const text = mode === "scenes" ? "Подбери конкретные сцены для выбранного подтверждённого поиска. Раздельно объясни геометрический охват и ограничения метаданных." : el("assistant-input").value.trim();
     if (!text) return;
     if (mode === "scenes" && !active()?.confirmed) { status("Подтвердите параметры выбранного продукта.", true); return; }
-    busy = true; buttons(); status(""); const snapshot = structuredClone(active());
+    const proposed = queryOverride ? {...context(), ...queryOverride, object_ref: "", radius_km: null} : context();
+    busy = true; buttons(); status(""); const snapshot = structuredClone(queryOverride || active());
     reveal(message("user", text)); thinking(true, mode);
     try {
-      const result = await api("/api/assistant/chat", {message: text, mode, context: context()});
-      setContext(result.context); showAnswer(result, snapshot);
+      const result = await api("/api/assistant/chat", {message: text, mode, context: proposed});
+      setContext(result.context); showAnswer(result, snapshot); window.dispatchEvent(new Event("sputnik:context-saved"));
       if (mode !== "scenes") el("assistant-input").value = "";
       await refresh();
       const query = result.task?.place_query || active()?.place_query;
@@ -248,8 +260,11 @@
     setMode("manual"); planFields(snapshot);
     searchParams = {product: snapshot.product, bbox: snapshot.bbox.join(","), start: snapshot.start, end: snapshot.end};
     if (snapshot.geometry) searchParams.region = JSON.stringify(snapshot.geometry);
+    resultQuery = result.evidence_query || null;
+    if (resultQuery) selectionWorkspace.showConditions(resultQuery, result.evidence_checked_at);
     appendResults(result.evidence_items); nextPage = result.next_page; el("more").hidden = !nextPage; el("results-body").hidden = false;
     el("result-status").textContent = "Показано записей: " + result.evidence_items.length;
+    setSearchStep("results");
     const index = result.evidence_items.findIndex(item => item.id === id);
     if (index >= 0) chooseScene(result.evidence_items[index], el("items").children[index]); event("scene_open", snapshot.product);
   }
@@ -319,7 +334,7 @@
     el("manual-mode").setAttribute("aria-pressed", String(!ai)); el("assistant-mode").setAttribute("aria-pressed", String(ai));
     document.body.classList.toggle("assistant-mode", ai);
     history.replaceState(null, "", location.pathname + location.search + (ai ? "#assistant" : "#manual"));
-    if (!ai) { requestAnimationFrame(() => map?.resize()); return; }
+    if (!ai) { requestAnimationFrame(() => map?.resize()); selectionWorkspace.refresh().catch(() => {}); return; }
     setupMiniMap(); requestAnimationFrame(() => miniMap?.resize());
     try { await refresh(!loaded); loaded = true; event("assistant_open"); } catch (error) { status(error.message, true); }
   }
@@ -389,7 +404,7 @@
   });
   el("research-search").addEventListener("click", async () => {
     const row = active(); if (!row?.confirmed || busy || saving) return;
-    planFields(row); await setMode("manual"); el("search-form").requestSubmit(); event("plan_apply", row.product);
+    planFields(row); await setMode("manual"); setSearchStep("area"); el("search-form").requestSubmit(); event("plan_apply", row.product);
   });
   el("geocode-search").addEventListener("click", () => geocode("search"));
   el("geocode-query").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); geocode("search"); } });
@@ -407,5 +422,8 @@
     delete active().radius_km; stopDraw(); edit({bbox: [w, Math.max(-85, bounds.getSouth()), e, Math.min(85, bounds.getNorth())], region_reason: "Текущий вид карты выбран пользователем как область поиска."});
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && drawMode) stopDraw(); });
+  window.addEventListener("sputnik:workspace-reset", () => refresh(true).catch(error => status(error.message, true)));
+  window.addEventListener("sputnik:context-updated", () => { if (loaded) refresh(true).catch(error => status(error.message, true)); });
+  window.addEventListener("sputnik:explain-results", async event => { await setMode("assistant"); await send("scenes", event.detail); });
   if (location.hash === "#assistant") setMode("assistant");
 })();
