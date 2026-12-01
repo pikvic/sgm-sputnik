@@ -261,7 +261,7 @@ function setupMap() {
       map.addLayer({id: id + "-line", type: "line", source: id, paint: {"line-color": color, "line-width": 2}});
     }
     const area = currentArea();
-    setGeometry("search-area", area ? boxGeometry(area) : null);
+    setGeometry("search-area", researchAOI || (area ? boxGeometry(area) : null));
     setGeometry("selected-scene", selectedGeometry);
     $("map-toolbar").hidden = false;
   });
@@ -663,6 +663,14 @@ $("product-source").addEventListener("click", () => {
 });
 
 setupMap();
+window.SputnikPlaces?.mount($("catalog-place-search"), {onApply(value) {
+  toggleDraw(false);
+  setArea(value.bbox, "custom", true);
+  researchAOI = value.geometry;
+  setGeometry("search-area", researchAOI);
+  $("search-form").querySelector("details.coords").open = true;
+  window.setSearchStep?.("area");
+}});
 request("/api/catalog").then(data => {
   catalog = data;
   const tags = [...new Set(catalog.flatMap(item => item.tags))];

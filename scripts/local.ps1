@@ -30,6 +30,8 @@ try {
         # A session may require multiple native model calls per user message.
         $config = $config.Replace('AI_SESSION_REQUESTS=30', 'AI_SESSION_REQUESTS=100')
         $config = $config.Replace('AI_IP_DAILY_REQUESTS=40', 'AI_IP_DAILY_REQUESTS=150')
+        $config = $config.Replace("GEOCODER_USER_AGENT=`r`n", "GEOCODER_USER_AGENT=Sputnik/1.0 (https://sputnik.geologyscience.ru/)`r`n")
+        $config = $config.Replace("GEOCODER_USER_AGENT=`n", "GEOCODER_USER_AGENT=Sputnik/1.0 (https://sputnik.geologyscience.ru/)`n")
         [IO.File]::WriteAllText($configPath, $config, (New-Object Text.UTF8Encoding($false)))
     }
     # Keep launch-shell overrides and another project's database out of this stack.
@@ -64,7 +66,7 @@ try {
         }
         & docker @composeArguments run --rm --no-deps -v "${sourceDirectory}/tests:/tests:ro" -e DATABASE_URL=dbname=sputnik_tests -e SPUTNIK_TEST_DATABASE=1 -e AI_API_KEY=fixture-key -e AI_BASE_URL=http://127.0.0.1:9 sputnik python -m unittest discover -s /tests -v
         if ($LASTEXITCODE -ne 0) { throw 'Python/PostgreSQL checks failed.' }
-        foreach ($suite in @('guided-store', 'guided-scenes', 'guided-package')) {
+        foreach ($suite in @('guided-store', 'guided-scenes', 'guided-package', 'place-search')) {
             & node "tests/$suite.test.cjs"
             if ($LASTEXITCODE -ne 0) { throw "JavaScript checks failed: $suite" }
         }

@@ -24,6 +24,7 @@
 !static/app.js
 !static/assistant-ui.js
 !static/workspace-ui.js
+!static/place-search.js
 !guided.py
 !planning.py
 !package_service.py

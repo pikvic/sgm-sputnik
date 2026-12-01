@@ -2,7 +2,7 @@
 
 // Search evidence and selected files have their own lifecycle, outside the chat.
 (() => {
-  let saved = {workspace: {}, revision: 0, context: {}}, queue = Promise.resolve(), taskProfiles = [];
+  let saved = {workspace: {}, revision: 0, context: {}}, queue = Promise.resolve();
   const notice = text => { $("workspace-status").textContent = text; };
   async function api(path, body, signal) {
     const response = await fetch(path, body === undefined ? {signal} : {
@@ -72,16 +72,6 @@
   }
   function render() {
     const value = saved.workspace || {}, materials = value.materials || [];
-    const taskInfo = $("workspace-limitations-body"); taskInfo.replaceChildren();
-    const goal = saved.context?.goal, limits = saved.context?.searches?.[0]?.limitations;
-    $("workspace-limitations").hidden = !goal && !limits;
-    if (goal) taskInfo.append(node("p", goal));
-    if (limits) taskInfo.append(node("p", limits));
-    const task = taskProfiles.find(row => row.question === goal);
-    for (const source of task?.sources || []) {
-      const link = node("a", source.title); link.href = source.url; link.target = "_blank"; link.rel = "noopener";
-      const line = node("p"); line.append(link); taskInfo.append(line);
-    }
     const container = $("selected-materials"); container.replaceChildren();
     for (const material of materials) {
       const row = node("div", "", "selected-material");
@@ -167,38 +157,5 @@
   window.addEventListener("sputnik:catalog-ready", restore);
   if (catalog.length) restore();
   window.addEventListener("sputnik:context-saved", () => refresh().catch(error => notice(error.message)));
-  request("/api/tasks").then(tasks => {
-    taskProfiles = tasks; render();
-    for (const task of tasks) {
-      const button = node("button", task.title); button.type = "button";
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        try {
-          await ready;
-          await refresh();
-          if (saved.context?.goal && saved.context.goal !== task.question &&
-              ((saved.workspace.materials || []).length || (saved.context.searches || []).length)) {
-            if (!confirm("Открыть пример как новый подбор? Текущие условия, выдачи, выбранные материалы и диалог будут очищены. Сначала сохраните паспорт, если хотите оставить их.")) return;
-            await mutate("/api/workspace/reset", {});
-          }
-          const groupId = "demo_" + task.id;
-          const searches = task.materials.map((row, index) => ({
-            id: groupId + "_" + index, object_id: groupId, goal: task.question,
-            target: task.title, product: row.product_id, bbox: row.bbox,
-            start: row.start || "", end: row.end || "", confirmed: false,
-            limitations: task.limitations.join(" "), product_reason: row.role_title || row.role,
-          }));
-          const data = await api("/api/workspace/context", {...searches[0], goal: task.question, searches, revision:saved.revision});
-          saved = {...saved,...data}; saved.context = data.context; render(); window.Sputnik?.store.refresh().catch(() => {});
-          $("template-note").textContent = task.limitations.join(" ");
-          window.dispatchEvent(new Event("sputnik:context-updated"));
-          $("manual-mode").click(); useQuery(searches[0]);
-          notice(task.title + ". " + task.candidate_caveat.replaceAll("AOI", "Область").replaceAll("scene IDs", "идентификаторы снимков"));
-        } catch (error) { $("template-note").textContent = error.message; }
-        finally { button.disabled = false; }
-      });
-      $("task-templates").append(button);
-    }
-  }).catch(error => { $("template-note").textContent = error.message; });
   setSearchStep("product");
 })();

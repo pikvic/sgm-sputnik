@@ -30,7 +30,7 @@
   function context(s){
     document.getElementById('guided-context').innerHTML=`<section class="panel"><p class="eyebrow">Такт 1</p><h2>Задача, участки и время</h2><form data-form="goal">${label('Что вы хотите исследовать?',`<textarea name="goal" maxlength="600" rows="3" required>${esc(s.goal)}</textarea>`)}<button>Сохранить задачу</button></form></section>
     <section class="panel"><h2>Участки исследования</h2>${s.areas.map(a=>`<form data-form="area" data-id="${esc(a.id)}" class="guided-area">${label('Название участка',input('name',a.name,'text','required maxlength="600"'))}<p class="muted">${esc(a.bbox?.join(', '))} · WGS 84 · ${esc(a.coordinate_source?.label||'Источник координат сохранён')}</p><div class="assistant-actions"><button>Сохранить название</button>${button('На карте','map',`data-id="${esc(a.id)}"`)}${button('Удалить','remove-area',`data-id="${esc(a.id)}"`)}</div></form>`).join('')}
-    <details><summary>Добавить участок по координатам</summary><form data-form="add-area">${label('Название',input('name','','text','required maxlength="600"'))}<div class="guided-coordinates">${['Запад','Юг','Восток','Север'].map((n,i)=>label(n+', °',input('c'+i,'','number','required step="any"'))).join('')}</div><p class="muted">WGS 84, долгота/широта. Каждый участок сохраняется отдельно.</p><button>Добавить участок</button></form></details></section>
+    <details><summary>Добавить участок по названию или координатам</summary><form data-form="add-area"><div data-place-search></div>${label('Название участка',input('name','','text','required maxlength="600"'))}<div class="guided-coordinates">${['Запад','Юг','Восток','Север'].map((n,i)=>label(n+', °',input('c'+i,'','number','required step="any"'))).join('')}</div><p class="muted">WGS 84, долгота/широта. Поиск подставляет координаты в черновик; участок сохраняется кнопкой ниже.</p><button>Добавить участок</button></form></details></section>
     <section class="panel"><h2>Именованные интервалы</h2><p class="muted">Связи с участками задаются в конкретных поисках. Статическим слоям интервал не требуется.</p>${s.intervals.map(t=>intervalForm(t)).join('')}<details><summary>Добавить интервал</summary>${intervalForm({})}</details></section><div class="guided-footer">${button('Продукты и поиск →','step',`data-step="plan" class="primary"`)}</div>`;
   }
   function intervalForm(t){return `<form class="guided-interval" data-form="interval" data-id="${esc(t.id||'')}">${label('Название',input('name',t.name,'text','required maxlength="600"'))}${label('С',input('start',t.start,'date','required'))}${label('По',input('end',t.end,'date','required'))}<div class="assistant-actions"><button>${t.id?'Сохранить':'Добавить'}</button>${t.id?button('Удалить','remove-interval',`data-id="${esc(t.id)}"`):''}</div></form>`;}
@@ -61,15 +61,22 @@
         const discard=document.createElement('button');discard.type='button';discard.dataset.action='discard-draft';discard.textContent='Отменить эти правки и перечитать';notice.append(discard);f.append(notice);
       }
     }
+    const areaDraft=root.querySelector('form[data-form="add-area"]');
+    if(areaDraft)window.SputnikPlaces?.mount(areaDraft.querySelector('[data-place-search]'),{onApply(value){
+      if(pending)throw new Error('Дождитесь сохранения. Координаты пока не изменены.');
+      areaDraft.elements.name.value=value.name;
+      value.bbox.forEach((v,i)=>{areaDraft.elements['c'+i].value=Number(v.toFixed(6));});
+      areaDraft.placeSelection=value;markDirty(areaDraft);
+    }});
     if(focused&&root.contains(focused)){focused.focus({preventScroll:true});if(caret)focused.setSelectionRange(...caret);}
     busyControls();
     if(event?.type==='conflict'||event?.type==='error')status(event.message);
   }
-  root.addEventListener('input',e=>{const f=e.target.closest('#guided-context form,#guided-plan form');markDirty(f);});
+  root.addEventListener('input',e=>{const f=e.target.closest('#guided-context form,#guided-plan form');if(f?.dataset.form==='add-area'&&/^c[0-3]$/.test(e.target.name))delete f.placeSelection;markDirty(f);});
   root.addEventListener('submit',async e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();if(pending){status('Дождитесь сохранения. Новые правки остаются в форме.');return;}const submittedVersion=f.dataset.editVersion;const d=Object.fromEntries(new FormData(f)),s=store.getState(),id=f.dataset.id;const revision=Number(f.dataset.revision);const save=(name,args)=>act(name,args,{revision});
     try{if(f.dataset.form==='goal')await save('context.update',{goal:d.goal});
     if(f.dataset.form==='area'){const a=s.areas.find(a=>a.id===id);await save('area.upsert',{area:{...a,name:d.name}});}
-    if(f.dataset.form==='add-area')await save('area.upsert',{area:{name:d.name,bbox:[0,1,2,3].map(i=>Number(d['c'+i]))}});
+    if(f.dataset.form==='add-area')await save('area.upsert',{area:{name:d.name,bbox:[0,1,2,3].map(i=>Number(d['c'+i])),...(f.placeSelection?{geometry:f.placeSelection.geometry,coordinate_source:f.placeSelection.coordinate_source}:{})}});
     if(f.dataset.form==='interval')await save('interval.upsert',{interval:{...d,...(id?{id}:{})}});
     if(f.dataset.form==='propose')await save('plan.propose',{...(d.area_id?{area_ids:[d.area_id]}:{}),...(d.interval_id?{interval_ids:[d.interval_id]}:{}),...(d.product?{products:[d.product]}:{})});
     if(f.dataset.form==='plan')await save('plan.upsert',{plan:{...d,...(id?{id}:{}),interval_id:d.interval_id||null,release_year:d.release_year?Number(d.release_year):null}});

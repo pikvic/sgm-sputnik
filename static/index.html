@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/guided-assistant.css">
   <script defer src="/vendor/maplibre-gl.js"></script>
   <script defer src="/vendor/markdown-it.min.js"></script>
+  <script defer src="/place-search.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -19,13 +20,13 @@
     <div class="portal-inner">
       <a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a>
       <nav class="mode-switch" aria-label="Режим работы">
-        <button type="button" id="manual-mode" aria-pressed="true" aria-controls="manual-workspace">Каталог</button>
-        <button type="button" id="assistant-mode" aria-pressed="false" aria-controls="guided-workspace">Подобрать под задачу</button>
+        <button type="button" id="assistant-mode" aria-pressed="true" aria-controls="guided-workspace">ИИ-помощник</button>
+        <button type="button" id="manual-mode" aria-pressed="false" aria-controls="manual-workspace">Каталог</button>
       </nav>
       <a class="portal-return" href="https://geologyscience.ru/">На портал</a>
     </div>
   </header>
-  <main class="shell" id="manual-workspace">
+  <main class="shell" id="manual-workspace" hidden>
     <section class="intro">
       <div>
         <p class="eyebrow">Данные для геологических исследований</p>
@@ -35,19 +36,12 @@
       <p class="provider">Microsoft Planetary Computer</p>
     </section>
 
-    <section class="panel task-templates" aria-labelledby="templates-title">
-      <h2 id="templates-title">Начните с типовой задачи</h2>
-      <p class="muted">Примеры основаны на публикациях. Участки ориентировочные; проверьте условия перед поиском. Можно продолжить без обращения к модели.</p>
-      <div id="task-templates" class="assistant-actions"></div>
-      <p id="template-note" class="muted" role="status"></p>
-    </section>
     <nav class="search-steps" aria-label="Этапы подбора">
       <button type="button" data-search-step="product" aria-current="step">1. Продукт</button>
       <button type="button" data-search-step="area">2. Область и период</button>
       <button type="button" data-search-step="results">3. Выдача и материалы</button>
     </nav>
     <p id="workspace-status" class="muted" role="status"></p>
-    <details id="workspace-limitations" hidden><summary>Задача и ограничения подбора</summary><div id="workspace-limitations-body"></div></details>
 
     <div class="workspace">
       <aside class="panel catalog" aria-labelledby="catalog-title">
@@ -71,6 +65,7 @@
         <section class="panel search-area" aria-labelledby="search-title">
           <form id="search-form">
             <h2 id="search-title">Территория и период</h2>
+            <div id="catalog-place-search"></div>
             <div class="filters">
               <label class="field region">
                 <span>Регион</span>
@@ -152,7 +147,7 @@
     </div>
     <footer><a href="https://geologyscience.ru/satellite_data_api/">О спутниковом разделе GeologyScience</a></footer>
   </main>
-  <section id="guided-workspace" class="shell guided-workspace" aria-labelledby="guided-title" hidden>
+  <section id="guided-workspace" class="shell guided-workspace" aria-labelledby="guided-title">
     <header class="guided-heading"><div><p class="eyebrow">Sputnik · подбор под задачу</p><h1 id="guided-title">От задачи к пакету данных</h1></div><p class="muted">Данные и методы · решения исследователя</p></header>
     <nav class="guided-steps" aria-label="Четыре такта подбора"><button data-action="step" data-step="context" type="button">1. Контекст</button><button data-action="step" data-step="plan" type="button">2. Продукты и поиск</button><button data-action="step" data-step="results" type="button">3. Выдача и пакет</button><button data-action="step" data-step="delivery" type="button">4. Получение</button></nav>
     <p id="guided-summary" class="guided-summary">Восстанавливаем подбор…</p><p id="guided-status" role="status" aria-live="polite"></p>
