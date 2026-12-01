@@ -98,7 +98,7 @@ class WorkspaceTests(unittest.TestCase):
         early = {"id": "before", "product": "landsat", "bbox": [147.78,62.63,147.96,62.73], "start": "2001-09-22", "end": "2001-09-22"}
         late = {**early, "id": "after", "start": "2021-09-12", "end": "2021-09-12"}
         with storage.database() as db:
-            db.execute("UPDATE sessions SET context=%s WHERE id=%s", (json.dumps({"searches": [early, late]}), self.session["id"]))
+            db.execute("UPDATE sessions SET catalog_context=%s WHERE id=%s", (json.dumps({"searches": [early, late]}), self.session["id"]))
         saved = self.search()
         detail = {"files": [{"key": "red"}], "source": "https://example.test/item"}
         with patch.object(app, "item_for", return_value=({}, detail["source"])), patch.object(app, "scene_detail", return_value=detail):
@@ -107,26 +107,26 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(selected["search_roles"][0]["has_selected_files"])
         self.assertFalse(selected["search_roles"][1]["has_selected_files"])
 
-    def test_new_selection_clears_all_work_but_preserves_usage(self):
+    def test_new_catalogue_selection_clears_catalogue_but_preserves_usage(self):
         saved = self.search()
         with storage.database() as db:
             db.execute("UPDATE sessions SET tokens=19 WHERE id=%s", (self.session["id"],))
-        code, _ = self.invoke("/api/workspace/reset", {"revision": saved["revision"]})
+        code, _ = self.invoke("/api/workspace/reset", {"revision": saved["revision"], "mode": "catalog"})
         self.assertEqual(code, 200)
         cleared = self.invoke("/api/workspace")[1]["workspace"]
         self.assertFalse(cleared.get("runs"))
         self.assertFalse(cleared.get("materials"))
         self.assertEqual(self.invoke("/api/assistant/session")[1]["remaining_tokens"], cfg.AI_SESSION_TOKENS - 19)
 
-    def test_explanation_uses_saved_evidence_without_new_catalog_search(self):
+    def test_legacy_assistant_explanation_does_not_read_saved_catalogue_evidence(self):
         self.search()
         with storage.database() as db:
             db.execute("UPDATE sessions SET consent=true,consent_scope=%s WHERE id=%s", (cfg.AI_CONSENT_SCOPE, self.session["id"]))
         session, _ = storage.get_session({"HTTP_COOKIE": self.cookie})
         model_reply = {"choices": [{"message": {"content": json.dumps({"reply": "Metadata only", "scene_recommendations": [{"ref": "scene_1", "reason": "Known date"}]})}}], "usage": {"prompt_tokens": 10, "completion_tokens": 10}}
         context = {"product": "landsat", "bbox": [147.78,62.63,147.96,62.73], "start": "2001-09-22", "end": "2001-09-22"}
-        with patch.object(cfg, "AI_API_KEY", "test"), patch.object(cfg, "AI_MAX_PROMPT_BYTES", 100000), patch.object(assistant, "call_model", return_value=model_reply), patch.object(app, "search") as search:
+        with patch.object(cfg, "AI_API_KEY", "test"), patch.object(cfg, "AI_MAX_PROMPT_BYTES", 100000), patch.object(assistant, "call_model", return_value=model_reply), patch.object(app, "search", return_value={"items": [self.item], "next": None}) as search:
             result = assistant.chat(session, {"mode": "scenes", "message": "Explain", "context": context}, "test")
-        search.assert_not_called()
-        self.assertEqual(result["evidence_source"], "saved_results")
+        search.assert_called_once()
+        self.assertEqual(result["evidence_source"], "new_search")
         self.assertEqual(result["scene_recommendations"][0]["id"], "real-scene")

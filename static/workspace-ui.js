@@ -2,30 +2,48 @@
 
 // Search evidence and selected files have their own lifecycle, outside the chat.
 (() => {
-  let saved = {workspace: {}, revision: 0, context: {}}, queue = Promise.resolve();
+  let saved = {workspace: {}, revision: 0, context: {}}, queue = Promise.resolve(), generation=0, resetting=false;
   const notice = text => { $("workspace-status").textContent = text; };
+  const superseded=()=>Object.assign(new Error('Действие относится к каталогу до сброса.'),{code:'operation_superseded'});
   async function api(path, body, signal) {
     const response = await fetch(path, body === undefined ? {signal} : {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), signal,
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Не удалось сохранить подбор.");
+    if (!response.ok) throw Object.assign(new Error(data.error || "Не удалось сохранить каталог."),{status:response.status,code:data.code});
     return data;
   }
+  function accept(data){
+    if(data.revision<saved.revision)return;
+    const reset=saved.reset_generation!==undefined&&data.reset_generation!==saved.reset_generation;
+    saved={...saved,...data};
+    if(reset){generation++;window.clearCatalogueView?.();notice('Каталог очищен. Задача ИИ-помощника сохранена.');}
+    render();return reset;
+  }
   async function refresh() {
-    saved = await api("/api/workspace"); render();
-    if (saved.previous_session_expired) notice("Предыдущая сессия истекла. Сохранённый в ней подбор больше недоступен; начат новый.");
+    const observed=generation,data=await api("/api/workspace");if(observed!==generation)return saved;
+    accept(data);
+    if (saved.previous_session_expired) notice("Предыдущая сессия истекла. Начат новый каталог.");
     return saved;
   }
-  function mutate(path, body) {
+  function mutate(path, body, signal) {
+    const observed=generation;
     const task = queue.catch(() => {}).then(async () => {
-      await selectionWorkspace.ready;
+      await selectionWorkspace.ready;if(observed!==generation||resetting)throw superseded();
       let data;
-      try { data = await api(path, {...body, revision: saved.revision}); }
-      catch (error) { await refresh(); throw error; }
-      saved = {...saved, ...data}; render(); window.Sputnik?.store.refresh().catch(() => {}); return data;
+      try { data = await api(path, {...body, revision: saved.revision}, signal); }
+      catch (error) {if(observed===generation&&error.name!=='AbortError')await refresh();if(observed!==generation)throw superseded();throw error;}
+      if(observed!==generation)throw superseded();accept(data);return data;
     });
     queue = task; return task;
+  }
+  async function reset(){
+    if(resetting)return;
+    await selectionWorkspace.ready;if(resetting)return;
+    const revision=saved.revision;resetting=true;generation++;$("workspace-reset").disabled=true;
+    try{const data=await api('/api/workspace/reset',{revision,mode:'catalog'});if(!accept(data))window.clearCatalogueView?.();notice('Каталог очищен. Задача ИИ-помощника сохранена.');}
+    catch(error){await refresh().catch(()=>{});notice(error.message);throw error;}
+    finally{resetting=false;$("workspace-reset").disabled=false;}
   }
   window.setSearchStep = step => {
     if (step === "area" && !product) { notice("Сначала выберите продукт."); return; }
@@ -68,7 +86,6 @@
   }
   function showConditions(query, checkedAt) {
     $("result-conditions").textContent = queryText(query) + (checkedAt ? " · Поиск: " + new Date(checkedAt).toLocaleString("ru-RU") : "");
-    $("explain-results").disabled = false;
   }
   function render() {
     const value = saved.workspace || {}, materials = value.materials || [];
@@ -103,30 +120,27 @@
       button.type = "button"; button.disabled = !query.product || !query.bbox;
       button.addEventListener("click", () => useQuery(query)); pending.append(button);
     }
-    if (!pending.children.length) pending.append(node("p", "Дополнительные поиски можно подготовить с помощником.", "muted"));
+    if (!pending.children.length) pending.append(node("p", "Каждый новый поиск остаётся в каталоге. ИИ-помощник ведёт отдельную задачу.", "muted"));
   }
   window.selectionWorkspace = {
     ready: null,
-    async search(params) {
-      const data = await mutate("/api/workspace/search", {params});
+    async search(params, signal) {
+      const data = await mutate("/api/workspace/search", {params}, signal);
       showConditions(data.result.query, data.result.checked_at); return data.result;
     },
     async add(item, asset, button) {
       if (!resultQuery) { notice("Сначала выполните поиск, чтобы сохранить происхождение файла."); return; }
-      button.disabled = true;
+      const observed=generation;button.disabled = true;
       try {
         await mutate("/api/workspace/material", {query_id: resultQuery.id, item_id: item.id, asset, role: $("material-role").value});
-        button.textContent = "Добавлено";
-      } catch (error) { notice(error.message); button.disabled = false; }
+        if(observed===generation)button.textContent = "Добавлено";
+      } catch (error) {if(observed===generation){notice(error.message);button.disabled=false;}}
     },
-    refresh, useQuery, showConditions,
+    refresh, reset, useQuery, showConditions, getGeneration:()=>generation,
   };
   for (const button of document.querySelectorAll("[data-search-step]")) button.addEventListener("click", () => setSearchStep(button.dataset.searchStep));
   $("refine-search").addEventListener("click", () => {
     setSearchStep("area"); mutate("/api/workspace/decision", {decision: "refine"}).catch(error => notice(error.message));
-  });
-  $("explain-results").addEventListener("click", () => {
-    if (resultQuery) window.dispatchEvent(new CustomEvent("sputnik:explain-results", {detail: resultQuery}));
   });
   $("selection-enough").addEventListener("click", () => mutate("/api/workspace/decision", {decision: "enough"}).catch(error => notice(error.message)));
   $("selection-next").addEventListener("click", async () => {
@@ -137,13 +151,8 @@
     document.body.append(link); link.click(); link.remove();
   });
   $("workspace-reset").addEventListener("click", async () => {
-    if (!confirm("Начать новый подбор? Условия задачи, выдачи, выбранные материалы и диалог будут очищены. Лимиты сохранятся.")) return;
-    try { await mutate("/api/workspace/reset", {}); clearResults(); resultQuery = null;
-      product = null; researchAOI = null; for (const field of [...coordFields, ...dateFields]) field.value = "";
-      $("region").value = ""; $("tag").value = ""; $("selected").hidden = true; renderCatalog();
-      saved.context = {}; saved.search_roles = []; render(); setSearchStep("product");
-      window.dispatchEvent(new Event("sputnik:workspace-reset"));
-    } catch (error) { notice(error.message); }
+    if (!confirm("Сбросить каталог? Его условия, выдачи, выбранные материалы и черновики будут очищены. Задача ИИ-помощника, диалог и использованные квоты сохранятся.")) return;
+    try{await reset();}catch{}
   });
   const ready = refresh().catch(error => { notice(error.message); return null; });
   selectionWorkspace.ready = ready;
@@ -151,11 +160,12 @@
   async function restore() {
     if (restored) return; restored = true;
     await ready; render();
-    const run = saved.workspace?.runs?.find(row => row.query.id === saved.workspace.active_id);
+    const run = saved.workspace?.runs?.find(row => row.id === saved.workspace.active_run_id) || [...(saved.workspace?.runs||[])].reverse().find(row => row.query.id === saved.workspace.active_id);
     if (run) { useQuery(run.query, run); notice("Восстановлен подбор из текущей сессии. Доступ к файлам проверяется заново."); }
   }
   window.addEventListener("sputnik:catalog-ready", restore);
   if (catalog.length) restore();
-  window.addEventListener("sputnik:context-saved", () => refresh().catch(error => notice(error.message)));
+  window.addEventListener("focus",()=>refresh().catch(()=>{}));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh().catch(()=>{});});
   setSearchStep("product");
 })();

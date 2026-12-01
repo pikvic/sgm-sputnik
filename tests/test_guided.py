@@ -255,24 +255,25 @@ class GuidedTests(unittest.TestCase):
         with self.assertRaises(ApiError):
             self.call("area.upsert", {"area": {"name": "Несовместимо", "bbox": [0, 0, 1, 1], "geometry": rectangle([2, 2, 3, 3])}})
 
-    def test_legacy_migration_is_deterministic_and_does_not_write_on_read(self):
+    def test_legacy_migration_is_one_time_and_guide_removal_preserves_catalogue(self):
         query = {"id": "old-query", "product": "sentinel-2", "bbox": [132, 43, 133, 44],
                  "geometry": rectangle([132, 43, 133, 44]), "start": "2025-07-01", "end": "2025-07-31"}
         workspace = {"runs": [{"query": query, "items": [self.item], "checked_at": "2025-07-01", "next": None}],
                      "materials": [{"query_id": query["id"], "query": query, "item_id": "scene", "asset": "B04",
                                     "file": {"key": "B04"}, "checked_at": "2025-07-01"}]}
         with storage.database() as db:
-            db.execute("UPDATE sessions SET workspace=%s WHERE id=%s", (Jsonb(workspace), self.session["id"]))
+            db.execute("UPDATE sessions SET workspace=%s,catalog_workspace=NULL WHERE id=%s", (Jsonb(workspace), self.session["id"]))
+            storage.migrate_mode_states(db)
         first = self.call("state.read")["state"]
         second = self.call("state.read")["state"]
         self.assertEqual(first, second)
-        self.assertEqual(first["revision"], 0)
+        self.assertEqual(first["revision"], guided.load(self.session["id"])["workspace_revision"])
         self.assertEqual(first["selections"][0]["profile_id"], "legacy-files")
         self.call("context.update", {"goal": "Сохранить миграцию"})
         self.assertEqual(guided.load(self.session["id"])["workspace"]["materials"], workspace["materials"])
         selection_id = first["selections"][0]["id"]
         self.call("scene.remove", {"id": selection_id})
-        self.assertEqual(guided.load(self.session["id"])["workspace"]["materials"], [])
+        self.assertEqual(guided.load(self.session["id"])["catalog_workspace"]["materials"], workspace["materials"])
         self.assertEqual(self.call("state.read")["state"]["selections"], [])
 
     def test_post_origin_session_isolation_and_context_cas(self):
@@ -363,7 +364,7 @@ class GuidedTests(unittest.TestCase):
     def test_error_retry_keeps_old_selection_snapshot_stale(self):
         self._retry_historical_package(all_failed=True)
 
-    def test_run_budget_is_shared_by_catalogue_and_guided_without_dropping_selection(self):
+    def test_run_budgets_are_independent_without_dropping_assistant_selection(self):
         area = self.area(); interval = self.interval()
         plans = [self.plan(area, interval) for _ in range(6)]
         for _ in range(4):
@@ -373,16 +374,9 @@ class GuidedTests(unittest.TestCase):
         self.call("scene.select", {"run_id": selected_run, "item_id": "scene"})
         params = {"product": "sentinel-2", "bbox": "132,43,133,44", "start": "2025-07-01", "end": "2025-07-31"}
         provider = unittest.mock.Mock(return_value={"items": [self.item], "next": None})
-        with self.assertRaises(ApiError) as error:
+        for _ in range(24):
             session = guided.load(self.session["id"])
-            workspace.run_search(session, {"revision": session["workspace_revision"], "params": params}, provider)
-        self.assertEqual(error.exception.code, "limit_exceeded")
-        provider.assert_not_called()
-        # Explicitly freeing an unselected native execution makes room for one
-        # catalogue execution; neither path can add the twenty-fifth.
-        self.call("run.remove", {"id": current["runs"][-1]["id"]})
-        session = guided.load(self.session["id"])
-        workspace.run_search(session, {"revision": session["workspace_revision"], "params": params}, provider)
+            workspace.run_search(session, {"revision": session["catalog_revision"], "params": params}, provider)
         state = self.call("state.read")["state"]
         self.assertEqual(len(state["runs"]), 24)
         self.assertEqual(state["selections"][0]["run_id"], selected_run)
@@ -390,34 +384,32 @@ class GuidedTests(unittest.TestCase):
             self.call("search.run", {"plan_ids": [plans[0]]})
         with self.assertRaises(ApiError):
             session = guided.load(self.session["id"])
-            workspace.run_search(session, {"revision": session["workspace_revision"], "params": params}, provider)
+            workspace.run_search(session, {"revision": session["catalog_revision"], "params": params}, provider)
+        self.assertEqual(len(workspace.state(guided.load(self.session["id"]))["workspace"]["runs"]), 24)
 
     def test_catalogue_pagination_keeps_run_identity_and_repeat_keeps_selected_provenance(self):
         params = {"product": "sentinel-2", "bbox": "132,43,133,44", "start": "2025-07-01", "end": "2025-07-31"}
         def catalogue(params, result):
             session = guided.load(self.session["id"])
-            return workspace.run_search(session, {"revision": session["workspace_revision"], "params": params}, lambda _: result)
+            return workspace.run_search(session, {"revision": session["catalog_revision"], "params": params}, lambda _: result)
         first = catalogue(params, {"items": [self.item], "next": "next-page"})
         run_id = first["workspace"]["runs"][0]["id"]
         another_item = {**self.item, "id": "second-scene"}
         catalogue({**params, "token": "next-page"}, {"items": [another_item], "next": None})
-        state = self.call("state.read")["state"]
+        state = workspace.state(guided.load(self.session["id"]))["workspace"]
         self.assertEqual(len(state["runs"]), 1)
         self.assertEqual(state["runs"][0]["id"], run_id)
         self.assertEqual(state["runs"][0]["pages"], 2)
         self.assertEqual({row["id"] for row in state["runs"][0]["items"]}, {"scene", "second-scene"})
         session = guided.load(self.session["id"])
-        workspace.select_material(session, {"revision": session["workspace_revision"], "query_id": state["runs"][0]["query"]["id"],
+        workspace.select_material(session, {"revision": session["catalog_revision"], "query_id": state["runs"][0]["query"]["id"],
                                   "item_id": "scene", "asset": "B04"}, self.services["detail"])
         catalogue(params, {"items": [{**self.item, "id": "repeat-scene"}], "next": None})
-        state = self.call("state.read")["state"]
+        state = workspace.state(guided.load(self.session["id"]))["workspace"]
         self.assertEqual(len(state["runs"]), 2)
-        self.assertEqual(state["selections"][0]["run_id"], run_id)
+        self.assertEqual(state["materials"][0]["run_id"], run_id)
         old_run = next(row for row in state["runs"] if row["id"] == run_id)
         self.assertEqual({row["id"] for row in old_run["items"]}, {"scene", "second-scene"})
         with self.assertRaises(ApiError):
             self.call("run.remove", {"id": run_id})
-        current_id = next(row["id"] for row in state["runs"] if row["id"] != run_id)
-        self.call("run.remove", {"id": current_id})
-        self.assertEqual(guided.load(self.session["id"])["workspace"]["runs"], [])
-        self.assertEqual(len(self.call("state.read")["state"]["runs"]), 1)
+        self.assertEqual(self.call("state.read")["state"]["runs"], [], "catalogue evidence is independent from assistant")

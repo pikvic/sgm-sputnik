@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   let root, api, state, mode="crop", pending=false, message="";
-  let modeInitialized=false, observedPackage=null, observedEstimate=null;
+  let modeInitialized=false, observedPackage=null, observedEstimate=null, generation=0;
   function synchronizeMode(value,event){
     const pkg=value.package, estimate=value.estimate;
     const estimateKey=estimate?JSON.stringify([estimate.mode,estimate.checked_at,estimate.selection_ids]):null;
@@ -41,9 +41,9 @@
       ${pkg?`<section class="guided-package-result"><h3>${esc(statuses[pkg.status]||pkg.status)}</h3>${stale?'<p class="guided-package-warning">Этот пакет относится к прежнему составу или способу подготовки. Его файлы сохраняются до истечения срока.</p>':''}<p>Срок хранения: ${esc(pkg.expires?new Date(pkg.expires).toLocaleString('ru-RU'):'уточняется')}</p>${Object.entries(pkg.parts||{}).map(([key,p])=>`<p>${esc(p.filename?.split('/').at(-1)?.slice(0,20)||key.slice(0,16))} · ${esc(statuses[p.status]||p.status)} ${p.bytes?'· '+bytes(p.bytes):''}${p.error?' · '+esc(p.error.message||p.error):''}</p>`).join('')}${pkg.error?`<p role="alert">${esc(pkg.error)}</p>`:''}${pkg.download_url?`<p>Фактический архив: ${bytes(pkg.bytes)}</p><a class="guided-package-download" href="${esc(pkg.download_url)}" download>${pkg.status==='partial'?'Скачать частичный пакет':'Скачать пакет с паспортом'}</a>`:''}<div class="assistant-actions">${button('Проверить состояние','refresh',pending)}${['partial','error'].includes(pkg.status)&&pkg.error_code!=='obsolete_recipe'?button('Повторить неудавшиеся части','retry',pending):''}</div></section>`:''}
       <p class="muted">Общий объём учитывает одинаковые исходники один раз. Разные обрезки одного снимка хранятся отдельно.</p><p class="muted">Пакет — временные файлы и паспорт фактических условий. Научную интерпретацию выполняет исследователь.</p><p role="status" aria-live="polite">${esc(message)}</p></section>`;
   }
-  async function action(name,args={}){if(pending)return;pending=true;message="Выполняется…";render();try{await api.store.command(name,args);message="Действие выполнено.";}catch(error){message=error.message;}finally{pending=false;state=api.store.getState();render();}}
+  async function action(name,args={}){if(pending)return;const observed=generation;pending=true;message="Выполняется…";render();try{await api.store.command(name,args);if(observed===generation)message="Действие выполнено.";}catch(error){if(observed===generation)message=error.message;}finally{if(observed===generation){pending=false;state=api.store.getState();render();}}}
   window.Sputnik.register('package',{
-    mount(target,shared){root=target;api=shared;root.addEventListener('change',e=>{if(e.target.name==='package-mode'){mode=e.target.value;message="Способ подготовки изменён. Можно уточнить объём или запустить новый пакет.";render();}});root.addEventListener('click',async e=>{const target=e.target.closest('[data-package-action]');if(!target)return;const kind=target.dataset.packageAction;if(kind==='refresh'){try{await api.store.refresh();message="Состояние обновлено.";}catch(error){message=error.message;}render();}else if(kind==='retry')action('package.retry',{id:state.package_id});else action('package.'+kind,{mode});});},
-    onState(value,event){synchronizeMode(value,event);state=value;render();}
+    mount(target,shared){root=target;api=shared;root.addEventListener('change',e=>{if(e.target.name==='package-mode'){mode=e.target.value;message="Способ подготовки изменён. Можно уточнить объём или запустить новый пакет.";render();}});root.addEventListener('click',async e=>{const target=e.target.closest('[data-package-action]');if(!target)return;const kind=target.dataset.packageAction;if(kind==='refresh'){const observed=generation;try{await api.store.refresh();if(observed===generation)message="Состояние обновлено.";}catch(error){if(observed===generation)message=error.message;}if(observed===generation)render();}else if(kind==='retry')action('package.retry',{id:state.package_id});else action('package.'+kind,{mode});});},
+    onState(value,event){if(event?.type==='guided_reset'){generation++;mode="crop";pending=false;message="";modeInitialized=false;observedPackage=null;observedEstimate=null;}synchronizeMode(value,event);state=value;render();}
   });
 })();

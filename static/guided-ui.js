@@ -12,7 +12,7 @@
   const formSelector='#guided-context form,#guided-plan form';
   const formKey=f=>f.dataset.form+':'+(f.dataset.id||'');
   function busyControls(){
-    for(const b of root.querySelectorAll('#guided-context button,#guided-plan button,.guided-steps button')){
+    for(const b of root.querySelectorAll('#guided-context button,#guided-plan button,.guided-steps button,#guided-reset')){
       if(pending){if(b.dataset.pendingDisabled===undefined)b.dataset.pendingDisabled=String(b.disabled);b.disabled=true;}
       else if(b.dataset.pendingDisabled!==undefined){b.disabled=b.dataset.pendingDisabled==='true';delete b.dataset.pendingDisabled;}
     }
@@ -20,11 +20,11 @@
   function markDirty(f){if(f){f.dataset.dirty='true';f.dataset.editVersion=String(Number(f.dataset.editVersion||0)+1);}}
   async function act(name,args,options){
     pending=true;root.setAttribute('aria-busy','true');busyControls();
-    const searching=name.startsWith('search.');
+    const searching=name.startsWith('search.'),observed=store.getGeneration?.();const current=()=>observed===undefined||store.isCurrent(observed);
     status(searching?'Выполняется поиск по именованному плану…':'Сохраняем изменения…');
-    try{const response=await store.command(name,args,options);status(searching?'Поиск завершён. Статусы и результаты сохранены.':'Сохранено.');return response;}
-    catch(error){status(error.message);throw error;}
-    finally{pending=false;root.removeAttribute('aria-busy');busyControls();}
+    try{const response=await store.command(name,args,options);if(!current())throw Object.assign(new Error('Задача сброшена.'),{code:'operation_superseded'});status(searching?'Поиск завершён. Статусы и результаты сохранены.':'Сохранено.');return response;}
+    catch(error){if(current())status(error.message);throw error;}
+    finally{if(current()){pending=false;root.removeAttribute('aria-busy');busyControls();}}
   }
   function limitations(values){const rows=values||[];return rows.length?`<p class="muted">${esc(rows.slice(0,2).join(' '))}</p>${rows.length>2?`<details><summary>Все ограничения · ${rows.length}</summary><ul>${rows.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`:''}`:'';}
   function context(s){
@@ -43,7 +43,7 @@
     <section class="panel"><h2>Выполнения</h2>${s.runs.map(r=>`<p>${esc(r.plan_name)} · ${esc(r.status)} · ${r.items?.length||0} записей ${r.error?'· '+esc(typeof r.error==='object'?r.error.message:r.error):''}</p>`).join('')||'<p class="muted">Поиски ещё не запускались.</p>'}<div class="assistant-actions">${button('Запустить видимый план','run-all','class="primary"')}${button('К общей выдаче →','step','data-step="results"')}</div></section>`;
   }
   function planForm(p,s){const product=products.find(x=>x.id===p.product), profiles=product?.profiles||[];return `<form data-form="plan" data-id="${esc(p.id||'')}" class="guided-plan-row">${label('Название поиска',input('name',p.name,'text','required maxlength="600"'))}<div class="guided-fields">${label('Участок',`<select name="area_id" required>${options(s.areas,p.area_id)}</select>`)}${label('Интервал',`<select name="interval_id">${options(s.intervals,p.interval_id,'Не нужен статическому слою')}</select>`)}${label('Продукт',`<select name="product" required>${options(products,p.product)}</select>`)}</div><details><summary>Профиль материалов и дополнительные условия</summary><div class="guided-fields">${label('Профиль материалов',`<select name="profile_id" required>${options(profiles,p.profile_id||profiles[0]?.id)}</select>`)}${label('Год карты WorldCover',`<select name="release_year" data-worldcover><option value="">Не применимо</option><option ${p.release_year===2020?'selected':''}>2020</option><option ${p.release_year===2021?'selected':''}>2021</option></select>`)}</div></details><p>${esc(p.reason||'')}</p><p class="muted">${esc(temporal(p))}</p>${limitations(p.limitations)}${p.stale?'<p class="guided-warning">Условия изменились. Проверьте и сохраните актуальный план перед запуском.</p>':''}<details><summary>Каналы, маски и основания</summary><p>${esc(p.profile_id||'Выберите профиль по задаче')}</p>${profiles.filter(x=>x.id===p.profile_id).map(x=>`<p>${esc(x.reason)}</p><ul>${(x.required||[]).map(r=>`<li>${esc(r.semantic)} · ${esc((r.asset_keys||[]).join(" / "))}${r.resolution?" · "+esc(r.resolution)+" м":""}${r.mask?" · маска качества":""}</li>`).join("")}</ul>`).join('')}</details><div class="assistant-actions"><button>${p.id?'Сохранить условия':'Добавить поиск'}</button>${p.id?button('Запустить','run',`data-id="${esc(p.id)}" ${p.stale?'disabled':''}`)+button('Исключить','remove-plan',`data-id="${esc(p.id)}"`):''}</div></form>`;}
-  function render(s,event){if(!s)return;if(s.products)products=s.products;const drafts=new Map([...root.querySelectorAll(formSelector)].filter(f=>f.dataset.dirty).map(f=>[formKey(f),f]));const focused=document.activeElement;const caret=focused&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
+  function render(s,event){if(!s)return;if(s.products)products=s.products;const reset=event?.type==='guided_reset';const drafts=new Map([...root.querySelectorAll(formSelector)].filter(f=>!reset&&f.dataset.dirty).map(f=>[formKey(f),f]));for(const el of root.querySelectorAll('[data-place-search]'))if(![...drafts.values()].some(f=>f.contains(el)))window.SputnikPlaces?.get?.(el)?.destroy();if(reset){pending=false;root.removeAttribute('aria-busy');status('Новая задача помощника. Каталог сохранён.');}const focused=document.activeElement;const caret=focused&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
     const step=s.step||'context';for(const [id]of steps)document.getElementById('guided-'+({context:'context',plan:'plan',results:'results',delivery:'delivery'}[id])).hidden=id!==step;
     for(const b of root.querySelectorAll('[data-step]')){if(b.dataset.step===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
     document.getElementById('guided-summary').textContent=`Участков: ${s.areas.length} · интервалов: ${s.intervals.length} · поисков: ${s.plans.length} · выбранных снимков: ${s.selections.length}`;
@@ -89,6 +89,6 @@
   window.addEventListener('hashchange',()=>mode(location.hash!=='#manual'));store.subscribe(render);
   fetch('/api/catalog').then(r=>r.json()).then(data=>{products=store.getState()?.products||data;render(store.getState());}).catch(e=>status(e.message));
   store.ready.then(s=>{products=s.products||products;render(s);}).catch(e=>status(e.message));
-  window.addEventListener('sputnik:explain-results',()=>{mode(true);status('Выдача каталога сохранена. Попросите ассистента объяснить её, указав нужный поиск.');});
+  document.getElementById('guided-reset')?.addEventListener('click',async()=>{if(pending)return;if(!confirm('Начать новую задачу ИИ-помощника? Его условия, поиски, выбранные снимки, черновики и диалог будут очищены. Каталог и использованные квоты сохранятся.'))return;pending=true;busyControls();try{await store.reset();status('Новая задача помощника. Каталог сохранён.');}catch(error){status(error.message);}finally{pending=false;busyControls();}});
   mode(location.hash!=='#manual');
 })();

@@ -111,7 +111,7 @@ def route(environ, start):
             return response(with_cookie, 200, payload, "application/json; charset=utf-8",
                             headers=(("Content-Disposition", 'attachment; filename="sputnik-materials.json"'),))
         if path == "/api/workspace" and method == "GET":
-            return json_response(with_cookie, {**workspace.state(session), "context": session["context"],
+            return json_response(with_cookie, {**workspace.state(session), "context": session.get("catalog_context") or {},
                                                "expires": session["expires"].isoformat(),
                                                "previous_session_expired": bool(cookie and storage.COOKIE + "=" in environ.get("HTTP_COOKIE", ""))})
         if path == "/api/assistant/session" and method == "GET":
@@ -139,6 +139,8 @@ def route(environ, start):
         if path == "/api/guided/chat":
             import assistant
             return json_response(with_cookie, assistant.guided_chat(session, body, client_address(environ), guided_services()))
+        if path == "/api/guided/reset":
+            return json_response(with_cookie, guided.reset(session, body))
         if path == "/api/workspace/search":
             from app import search
             return json_response(with_cookie, workspace.run_search(session, body, search))
@@ -158,16 +160,9 @@ def route(environ, start):
             value["decision"] = decision
             return json_response(with_cookie, workspace.save(session, body, value))
         if path == "/api/workspace/reset":
-            with storage.database() as db:
-                changed = db.execute(
-                    "UPDATE sessions SET workspace='{}',workspace_revision=workspace_revision+1,"
-                    "messages='[]',context='{}',revision=revision+1 WHERE id=%s AND workspace_revision=%s "
-                    "AND (busy_until IS NULL OR busy_until<now()) RETURNING workspace,workspace_revision",
-                    (session["id"], body.get("revision")),
-                ).fetchone()
-            if not changed:
-                raise ApiError(409, "Подбор изменился или выполняется запрос. Обновите состояние.")
-            return json_response(with_cookie, {"workspace": {}, "revision": changed["workspace_revision"]})
+            if body.get("mode") != "catalog":
+                raise ApiError(409, "Режимы сброса разделены. Обновите страницу перед сбросом каталога.", "mode_scope_required")
+            return json_response(with_cookie, workspace.reset(session, body))
         if path == "/api/assistant/consent":
             if body.get("accepted") is not True:
                 raise ApiError(400, "Подтвердите условия передачи данных.")
@@ -183,7 +178,19 @@ def route(environ, start):
                 if not changed:
                     raise ApiError(409, "Дождитесь завершения текущего запроса.")
             return json_response(with_cookie, {"ok": True})
-        if path in ("/api/assistant/context", "/api/workspace/context"):
+        if path == "/api/workspace/context":
+            context = research_context.clean(body, session["id"])
+            workspace.check_revision(session, body.get("revision"))
+            with storage.database() as db:
+                changed = db.execute(
+                    """UPDATE sessions SET catalog_context=%s,catalog_revision=catalog_revision+1
+                    WHERE id=%s AND catalog_revision=%s AND expires>now() RETURNING *""",
+                    (Jsonb(context), session["id"], body["revision"]),
+                ).fetchone()
+            if not changed:
+                raise ApiError(409, "Каталог изменился. Обновите состояние.", "revision_conflict")
+            return json_response(with_cookie, {**workspace.state(changed), "context": context})
+        if path == "/api/assistant/context":
             context = research_context.clean(body, session["id"])
             with storage.database() as db:
                 latest = guided.load(session["id"], db)

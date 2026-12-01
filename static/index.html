@@ -18,7 +18,7 @@
 <body>
   <header class="portal">
     <div class="portal-inner">
-      <a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a>
+      <div><a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a><p class="muted">Интеллектуальный сервис доступа к спутниковым данным</p></div>
       <nav class="mode-switch" aria-label="Режим работы">
         <button type="button" id="assistant-mode" aria-pressed="true" aria-controls="guided-workspace">ИИ-помощник</button>
         <button type="button" id="manual-mode" aria-pressed="false" aria-controls="manual-workspace">Каталог</button>
@@ -26,14 +26,13 @@
       <a class="portal-return" href="https://geologyscience.ru/">На портал</a>
     </div>
   </header>
-  <main class="shell" id="manual-workspace" hidden>
+  <main class="shell" id="manual-workspace" aria-labelledby="manual-title" hidden>
     <section class="intro">
       <div>
-        <p class="eyebrow">Данные для геологических исследований</p>
-        <h1>Спутниковые данные</h1>
+        <p class="eyebrow" id="manual-title" role="heading" aria-level="1">Каталог спутниковых данных</p>
         <p>Выберите продукт, область и даты съёмки. Просмотрите сцены и скачайте нужные файлы.</p>
       </div>
-      <p class="provider">Microsoft Planetary Computer</p>
+      <div class="mode-heading-actions"><p class="provider">Поиски и материалы каталога независимы от ИИ-помощника.</p><button type="button" id="workspace-reset">Сбросить каталог</button></div>
     </section>
 
     <nav class="search-steps" aria-label="Этапы подбора">
@@ -120,7 +119,6 @@
           <p id="result-conditions" class="muted"></p>
           <div class="assistant-actions">
             <button type="button" id="refine-search">Изменить условия</button>
-            <button type="button" id="explain-results" disabled>Объяснить эту выдачу</button>
           </div>
           <div class="results-body" id="results-body" hidden>
             <div class="scene-list">
@@ -140,7 +138,6 @@
           <div class="assistant-actions"><button type="button" id="selection-enough">Материалов достаточно</button><button type="button" id="selection-next">Нужен следующий поиск</button><button type="button" id="selection-export">Сохранить паспорт</button></div>
           <p id="selection-decision" role="status"></p>
           <details><summary>Остальные поиски задачи</summary><div id="pending-searches"></div></details>
-          <div class="assistant-actions"><button type="button" id="workspace-reset" class="link-button">Новый подбор</button></div>
           <p id="workspace-expiry" class="muted"></p>
         </section>
       </div>
@@ -148,7 +145,7 @@
     <footer><a href="https://geologyscience.ru/satellite_data_api/">О спутниковом разделе GeologyScience</a></footer>
   </main>
   <section id="guided-workspace" class="shell guided-workspace" aria-labelledby="guided-title">
-    <header class="guided-heading"><div><p class="eyebrow">Sputnik · подбор под задачу</p><h1 id="guided-title">От задачи к пакету данных</h1></div><p class="muted">Данные и методы · решения исследователя</p></header>
+    <header class="guided-heading"><div><p class="eyebrow" id="guided-title" role="heading" aria-level="1">Режим ИИ-помощника по подбору спутниковых данных</p><p>Опишите задачу, задайте участки и периоды. Помощник предложит продукты, поможет выбрать снимки и подготовить файлы.</p></div><div class="mode-heading-actions"><p class="muted">Задача помощника независима от каталога.</p><button type="button" id="guided-reset">Новая задача помощника</button></div></header>
     <nav class="guided-steps" aria-label="Четыре такта подбора"><button data-action="step" data-step="context" type="button">1. Контекст</button><button data-action="step" data-step="plan" type="button">2. Продукты и поиск</button><button data-action="step" data-step="results" type="button">3. Выдача и пакет</button><button data-action="step" data-step="delivery" type="button">4. Получение</button></nav>
     <p id="guided-summary" class="guided-summary">Восстанавливаем подбор…</p><p id="guided-status" role="status" aria-live="polite"></p>
     <div class="guided-layout"><div class="guided-main"><div id="guided-context"></div><div id="guided-plan" hidden></div><div id="guided-results" hidden><section class="panel"><h2>Выдача и пакет</h2><p>Выполните именованные поиски, затем выберите снимки.</p></section></div><div id="guided-delivery" hidden><section class="panel"><h2>Получение</h2><p>Состав пакета появится после выбора снимков.</p></section></div></div><aside id="guided-assistant" class="panel" aria-label="Ассистент подбора"><h2>Ассистент</h2><p class="muted">Формы сохраняют общий контекст. Сопровождение чатом подключается к этому же подбору.</p></aside></div>

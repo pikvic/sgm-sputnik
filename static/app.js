@@ -50,7 +50,6 @@ function clearResults() {
   detailRequest?.abort();
   searchParams = null;
   resultQuery = null;
-  $("explain-results").disabled = true;
   $("result-conditions").textContent = "";
   nextPage = null;
   count = 0;
@@ -566,7 +565,7 @@ async function loadResults(token) {
   $("more").disabled = true;
   $("result-status").textContent = "Ищем у поставщика данных…";
   try {
-    const data = await selectionWorkspace.search(params);
+    const data = await selectionWorkspace.search(params, signal);
     if (signal.aborted) return;
     resultQuery = data.query;
     nextPage = data.next === token || data.limited ? null : data.next;
@@ -663,14 +662,27 @@ $("product-source").addEventListener("click", () => {
 });
 
 setupMap();
-window.SputnikPlaces?.mount($("catalog-place-search"), {onApply(value) {
+function mountCataloguePlaces(){window.SputnikPlaces?.mount($("catalog-place-search"), {onApply(value) {
   toggleDraw(false);
   setArea(value.bbox, "custom", true);
   researchAOI = value.geometry;
   setGeometry("search-area", researchAOI);
   $("search-form").querySelector("details.coords").open = true;
   window.setSearchStep?.("area");
-}});
+}});}
+mountCataloguePlaces();
+window.clearCatalogueView = function(){
+  product=null;researchAOI=null;toggleDraw(false);drawStart=null;clearResults();
+  for(const field of [...coordFields,...dateFields])field.value="";
+  $("region").value="";$("tag").value="";$("material-role").selectedIndex=0;
+  $("selected").hidden=true;$("search-button").disabled=true;
+  setGeometry("search-area",null);setGeometry("draft-area",null);setGeometry("selected-scene",null);map?.jumpTo?.({center:[97,57],zoom:2.3});
+  $("search-error").textContent="";$("map-note").textContent="";$("map-note").hidden=true;
+  $("search-form").querySelector("details.coords").open=false;
+  window.SputnikPlaces?.get?.($("catalog-place-search"))?.destroy();mountCataloguePlaces();
+  const card=$("info-card");if(card?.open)card.close();
+  renderCatalog();window.setSearchStep?.("product");
+};
 request("/api/catalog").then(data => {
   catalog = data;
   const tags = [...new Set(catalog.flatMap(item => item.tags))];

@@ -153,5 +153,5 @@
     const instance = {destroy() { ++version; controller?.abort(); mounted.delete(root); root.replaceChildren(); }};
     mounted.set(root, instance); return instance;
   }
-  window.SputnikPlaces = {mount, selection, destination};
+  window.SputnikPlaces = {mount, selection, destination, get:root=>mounted.get(root)};
 })();

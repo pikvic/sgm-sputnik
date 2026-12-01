@@ -66,7 +66,7 @@ try {
         }
         & docker @composeArguments run --rm --no-deps -v "${sourceDirectory}/tests:/tests:ro" -e DATABASE_URL=dbname=sputnik_tests -e SPUTNIK_TEST_DATABASE=1 -e AI_API_KEY=fixture-key -e AI_BASE_URL=http://127.0.0.1:9 sputnik python -m unittest discover -s /tests -v
         if ($LASTEXITCODE -ne 0) { throw 'Python/PostgreSQL checks failed.' }
-        foreach ($suite in @('guided-store', 'guided-scenes', 'guided-package', 'place-search')) {
+        foreach ($suite in @('guided-store', 'guided-scenes', 'guided-package', 'place-search', 'mode-state')) {
             & node "tests/$suite.test.cjs"
             if ($LASTEXITCODE -ne 0) { throw "JavaScript checks failed: $suite" }
         }

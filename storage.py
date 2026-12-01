@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+from copy import deepcopy
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from http.cookies import CookieError, SimpleCookie
@@ -91,7 +92,13 @@ ALTER TABLE sessions ADD COLUMN IF NOT EXISTS consent_scope text NOT NULL DEFAUL
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS yandex_login text;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS workspace jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS workspace_revision integer NOT NULL DEFAULT 0;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS catalog_workspace jsonb;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS catalog_context jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS catalog_revision integer NOT NULL DEFAULT 0;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS catalog_reset_generation integer NOT NULL DEFAULT 0;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS guided_reset_generation integer NOT NULL DEFAULT 0;
 ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS base_workspace_revision integer;
+ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS base_guided_generation integer;
 ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS continuation_of text;
 ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS chain_started timestamptz;
 ALTER TABLE ai_requests ADD COLUMN IF NOT EXISTS chain_depth integer NOT NULL DEFAULT 0;
@@ -127,7 +134,33 @@ def initialize():
     with database() as db:
         db.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
         db.execute(SCHEMA)
+        migrate_mode_states(db)
         cleanup(db)
+
+
+def migrate_mode_states(db):
+    """Freeze the already visible shared state once, without deleting evidence.
+
+    NULL marks sessions created before mode separation. Fresh sessions explicitly
+    start with an empty catalogue, so later startup cannot import new searches.
+    The historical top-level workspace is retained as an archival snapshot.
+    """
+    import guided
+    rows = db.execute("SELECT * FROM sessions WHERE catalog_workspace IS NULL FOR UPDATE").fetchall()
+    for session in rows:
+        old = deepcopy(session.get("workspace") or {})
+        snapshot = deepcopy(old.get("guided") or guided._blank(session))
+        if not old.get("guided"):
+            snapshot["goal"] = (session.get("context") or {}).get("goal", "")
+        guided._legacy(snapshot, session)
+        old["guided"] = guided._stored(snapshot)
+        catalogue = {key: value for key, value in old.items() if key != "guided"}
+        db.execute(
+            """UPDATE sessions SET catalog_workspace=%s,catalog_context=context,
+            catalog_revision=workspace_revision+1,workspace=%s,workspace_revision=workspace_revision+1
+            WHERE id=%s AND catalog_workspace IS NULL""",
+            (Jsonb(catalogue), Jsonb(old), session["id"]),
+        )
 
 
 def cleanup(db):
@@ -178,7 +211,7 @@ def get_session(environ, create=False):
             return session, None
         raw = secrets.token_urlsafe(32)
         session = db.execute(
-            "INSERT INTO sessions(id,expires) VALUES (%s,%s) RETURNING *",
+            "INSERT INTO sessions(id,expires,catalog_workspace) VALUES (%s,%s,'{}') RETURNING *",
             (digest(raw), datetime.now(timezone.utc) + timedelta(days=cfg.SESSION_DAYS)),
         ).fetchone()
     cookie = f"{COOKIE}={raw}; Path=/; HttpOnly; SameSite=Lax; Max-Age={cfg.SESSION_DAYS * 86400}"
@@ -262,9 +295,9 @@ def reserve(session_id, ip, tokens, revision, *, continuation_of=None):
         if not admin:
             db.execute("UPDATE daily_usage SET tokens=tokens+%s WHERE day=%s", (tokens, day))
         db.execute(
-            "INSERT INTO ai_requests(id,session_id,ip_hash,day,reserved,charged,is_admin,base_workspace_revision,continuation_of,chain_started,chain_depth) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (request_id, session_id, ip_hash, day, tokens, tokens, admin, session.get("workspace_revision", 0),
+            "INSERT INTO ai_requests(id,session_id,ip_hash,day,reserved,charged,is_admin,base_workspace_revision,base_guided_generation,continuation_of,chain_started,chain_depth) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (request_id, session_id, ip_hash, day, tokens, tokens, admin, session.get("workspace_revision", 0), session.get("guided_reset_generation", 0),
              continuation_of, chain_started, chain_depth),
         )
     return request_id
@@ -289,8 +322,23 @@ def finish(request_id, *, usage=None, elapsed_ms=0, error=None, result=None):
         if not row["is_admin"]:
             db.execute("UPDATE daily_usage SET tokens=tokens+%s WHERE day=%s", (delta, row["day"]))
         quota_delta = 0 if row["is_admin"] else delta
+        latest = db.execute(
+            "SELECT id FROM ai_requests WHERE session_id=%s ORDER BY created DESC,id DESC LIMIT 1",
+            (row["session_id"],),
+        ).fetchone()
+        if latest and latest["id"] != request_id:
+            # A timed-out request may finish after a new task/model call starts.
+            # Its cost still belongs to this session, but it no longer owns the
+            # busy marker, context or dialogue of the newer request.
+            db.execute("UPDATE sessions SET tokens=tokens+%s WHERE id=%s", (quota_delta, row["session_id"]))
+            return
         if result:
-            current = db.execute("SELECT workspace_revision FROM sessions WHERE id=%s FOR UPDATE", (row["session_id"],)).fetchone()
+            current = db.execute("SELECT workspace_revision,guided_reset_generation FROM sessions WHERE id=%s FOR UPDATE", (row["session_id"],)).fetchone()
+            if current is None or current["guided_reset_generation"] != (row.get("base_guided_generation") or 0):
+                # Account for the request, but never resurrect a reset task's
+                # context or chat with a late legacy model response.
+                db.execute("UPDATE sessions SET tokens=tokens+%s,busy_until=NULL WHERE id=%s", (quota_delta, row["session_id"]))
+                return
             stale = current is None or (row.get("base_workspace_revision") is not None
                                        and current["workspace_revision"] != row["base_workspace_revision"])
             messages = result["messages"]

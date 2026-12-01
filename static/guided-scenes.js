@@ -35,7 +35,7 @@
   // Pure helpers are exposed for the component's regression tests, without a second store.
   window.SputnikSceneHelpers = {temporal,percent,rectangle,validBox,validGeometry,areaPayload,keyOf};
   let state, root, api, list, status, resultMap, modalMap, dialog, modalArea, modalOriginalFocus, modalBaseRevision;
-  let active = null, generation = 0, signature = "", filter = "", selectedOnly = false, observer, resizeObserver;
+  let active = null, generation = 0, resetGeneration = 0, signature = "", filter = "", selectedOnly = false, observer, resizeObserver;
   let loading = 0, waiting = [], detailCache = new Map(), pendingSelections = new Set(), drawing = false, firstCorner = null;
   const empty = {type:"FeatureCollection",features:[]};
   const feature = geometry => geometry ? {type:"Feature",geometry,properties:{}} : empty;
@@ -97,12 +97,13 @@
     }
   }
   function thumbnail(el) {
-    const runId = el.dataset.run, itemId = el.dataset.item;
+    const runId = el.dataset.run, itemId = el.dataset.item, observed=resetGeneration;
     detail(runId,itemId).then(d => {
+      if(observed!==resetGeneration)return;
       for(const row of list.querySelectorAll(".gs-thumb")) if(row.dataset.run === runId && row.dataset.item === itemId) {
         row.replaceChildren();if(d.preview) { const image=document.createElement("img");image.src=d.preview;image.alt="Превью сцены "+itemId;image.loading="lazy";image.onerror=()=>{row.textContent="Превью недоступно";};row.append(image); } else row.textContent="Нет готового превью";
       }
-    }).catch(() => { if(el.isConnected) el.textContent="Превью недоступно"; });
+    }).catch(() => { if(observed===resetGeneration&&el.isConnected) el.textContent="Превью недоступно"; });
   }
   function renderList() {
     if(!state) return;
@@ -189,7 +190,7 @@
       if(e.target.dataset.action !== "select")return;
       const run=e.target.dataset.run,item=e.target.dataset.item,key=keyOf(run,item),selected=choice(run,item);pendingSelections.add(key);e.target.disabled=true;
       try {await api.store.command(selected?"scene.remove":"scene.select",selected?{id:selected.id}:{run_id:run,item_id:item});note(selected?"Снимок убран из пакета.":"Снимок добавлен вместе с ресурсами профиля.");}
-      catch(error){note(error.message+(error.details?.missing?" "+JSON.stringify(error.details.missing):""));}
+      catch(error){if(error.code!=='operation_superseded')note(error.message+(error.details?.missing?" "+JSON.stringify(error.details.missing):""));}
       finally{pendingSelections.delete(key);renderList();}
     });
     root.addEventListener("click",async e=>{
@@ -197,11 +198,23 @@
       try {if(b.dataset.action === "focus")await api.focusScene(b.dataset.run,b.dataset.item);
         if(b.dataset.action === "more" || b.dataset.action === "retry"){b.disabled=true;await api.store.command(b.dataset.action === "more"?"search.more":"search.retry",{run_id:b.dataset.run});}
         if(b.dataset.action === "delivery")await api.store.command("step.set",{step:"delivery"});
-      }catch(error){note(error.message);}finally{b.disabled=false;}
+      }catch(error){if(error.code!=='operation_superseded')note(error.message);}finally{b.disabled=false;}
     });
   }
   function onState(value,event) {
     state=value;if(!state)return;
+    if(event?.type==='guided_reset'){
+      generation++;resetGeneration++;active=null;signature="";filter="";selectedOnly=false;drawing=false;firstCorner=null;
+      observer?.disconnect();pendingSelections.clear();detailCache.clear();
+      for(const job of waiting)job.reject(Object.assign(new Error('Задача помощника сброшена.'),{code:'operation_superseded'}));waiting=[];
+      if(dialog?.open)dialog.close();modalArea=null;modalOriginalFocus=null;modalBaseRevision=null;
+      for(const input of dialog?.querySelectorAll('input,textarea')||[])input.value='';
+      document.getElementById('gs-filter').value='';document.getElementById('gs-only-selected').checked=false;
+      document.getElementById('gs-detail-title').textContent='Посмотрите и выберите снимки';document.getElementById('gs-preview').textContent='Выберите строку выдачи.';document.getElementById('gs-detail').replaceChildren();
+      updateMap(resultMap,{});updateMap(modalMap,{});resultMap?.map.jumpTo?.({center:[105,55],zoom:2});modalMap?.map.jumpTo?.({center:[105,55],zoom:2});
+      if(dialog){dialog.querySelector('h2').textContent='';dialog.querySelector('[role=status]').textContent='';dialog.dataset.geometryChanged='false';for(const el of dialog.querySelectorAll('details'))el.open=false;}
+      note('');
+    }
     if(dialog?.open && state.revision !== modalBaseRevision)dialog.querySelector("[role=status]").textContent="Подбор изменился после открытия карты. Этот черновик относится к прежней ревизии; применение потребует открыть актуальный участок заново.";
     const next=JSON.stringify([state.runs,state.selections]);if(next !== signature){signature=next;renderList();}
     if(event?.type === "area_shown")openArea(event.payload.area_id);

@@ -328,10 +328,10 @@ def chat(session, body, ip):
     evidence = {}
     evidence_source = None
     if mode == "scenes":
-        evidence = workspace.evidence(session, context)
-        evidence_source = "saved_results" if evidence is not None else "new_search"
-        if evidence is None:
-            evidence = scene_evidence(context)
+        # This compatibility route belongs to the assistant. Catalogue evidence
+        # is deliberately not imported across the independent mode boundary.
+        evidence_source = "new_search"
+        evidence = scene_evidence(context)
     history = session["messages"][-8:]
     compact_kb = assistant_projection(mode, product_id=context.get("product") or None)
     observations = [{
@@ -471,7 +471,7 @@ def _guided_model_options():
     return {"max_tokens":cfg.AI_MAX_OUTPUT_TOKENS, **({"reasoning_effort":effort} if effort else {})}
 
 
-def _guided_history(session_id, message, result, chat_revision):
+def _guided_history(session_id, message, result, chat_revision, reset_generation=None):
     """Append chat only; never save a domain context from model output.
 
     A second chat cannot lose its history to an older model response. Domain
@@ -479,8 +479,11 @@ def _guided_history(session_id, message, result, chat_revision):
     """
     from psycopg.types.json import Jsonb
     with storage.database() as db:
-        current = db.execute("SELECT messages,revision FROM sessions WHERE id=%s AND expires>now() FOR UPDATE", (session_id,)).fetchone()
+        current = db.execute("SELECT messages,revision,guided_reset_generation FROM sessions WHERE id=%s AND expires>now() FOR UPDATE", (session_id,)).fetchone()
         if not current:
+            return
+        if reset_generation is not None and current["guided_reset_generation"] != reset_generation:
+            result["stale"] = True
             return
         stale = bool(result.get("stale") or current["revision"] != chat_revision)
         result["stale"] = stale
@@ -652,7 +655,7 @@ def guided_chat(session, body, ip, services):
               "base_revision": body["revision"], "stale": tools.conflict, "elapsed_ms": int((time.monotonic()-started)*1000)}
     if failure: result["limitation"] = failure
     if failure == "provider_or_format": result["provider_failure"] = failure_detail
-    _guided_history(session["id"], message, result, chat_revision)
+    _guided_history(session["id"], message, result, chat_revision, session.get("guided_reset_generation", 0))
     current = guided.load(session["id"])
-    return {"state": guided.read(current), "events": tools.events if not tools.conflict else [], "result": result,
+    return {"state": guided.read(current), "events": tools.events if not result.get("stale") else [], "result": result,
             "reply": reply, "session": storage.status(current)}

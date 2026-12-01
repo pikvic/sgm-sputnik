@@ -41,7 +41,7 @@ def legacy_run_id(row):
 
 
 def _stored(value):
-    return {k: v for k, v in value.items() if k not in ("revision", "expires", "limits", "package", "products")}
+    return {k: v for k, v in value.items() if k not in ("revision", "reset_generation", "expires", "limits", "package", "products")}
 
 
 def fail(message, status=400, code="invalid_arguments", **details):
@@ -80,13 +80,13 @@ def load(session_id, db=None):
 
 
 def _blank(session):
-    return {"schema_version": 1, "goal": (session.get("context") or {}).get("goal", ""),
+    return {"schema_version": 1, "goal": "",
             "step": "context", "areas": [], "intervals": [], "plans": [], "runs": [],
             "selections": [], "proposals": [], "package_id": None, "package_stale": False}
 
 
 def _legacy(value, session):
-    """Deterministic, additive projection; never rewrites the original evidence."""
+    """One-time pre-separation snapshot, used only by the storage migration."""
     workspace = session.get("workspace") or {}
     seen = value.setdefault("legacy_seen", {"runs": [], "materials": [], "contexts": []})
     current_materials = {stable("legacy_selection", [row["query_id"], row["item_id"], row["asset"]])
@@ -167,8 +167,8 @@ def geometry_bbox(geometry):
 
 def read(session):
     value = deepcopy((session.get("workspace") or {}).get("guided") or _blank(session))
-    _legacy(value, session)
     value["revision"] = session.get("workspace_revision", 0)
+    value["reset_generation"] = session.get("guided_reset_generation", 0)
     value["limits"] = deepcopy(LIMITS)
     expires = session.get("expires")
     value["expires"] = expires.isoformat() if hasattr(expires, "isoformat") else expires
@@ -207,13 +207,10 @@ def read(session):
 def _persist(session, revision, value, db=None):
     check_revision(session, revision)
     workspace = deepcopy(session.get("workspace") or {})
-    removed_legacy = value.pop("pending_legacy_removal", [])
-    if removed_legacy:
-        workspace["materials"] = [row for row in workspace.get("materials", []) if stable("legacy_selection",
-                                   [row["query_id"], row["item_id"], row["asset"]]) not in removed_legacy]
-    removed_runs = value.pop("pending_legacy_run_removal", [])
-    if removed_runs:
-        workspace["runs"] = [row for row in workspace.get("runs", []) if legacy_run_id(row) not in removed_runs]
+    # Historical imported materials are now independent snapshots. Removing one
+    # must never reach back into the catalogue or the archival pre-split keys.
+    value.pop("pending_legacy_removal", None)
+    value.pop("pending_legacy_run_removal", None)
     persisted = _stored(value)
     workspace["guided"] = persisted
     def write(connection):
@@ -227,6 +224,23 @@ def _persist(session, revision, value, db=None):
         return write(db)
     with storage.database() as connection:
         return write(connection)
+
+
+def reset(session, body):
+    """Reset only the assistant task; preserve catalogue, identity and usage."""
+    check_revision(session, body.get("revision"))
+    with storage.database() as db:
+        row = db.execute(
+            """UPDATE sessions SET workspace=jsonb_set(workspace,'{guided}',%s::jsonb),
+            workspace_revision=workspace_revision+1,guided_reset_generation=guided_reset_generation+1,
+            context='{}',messages='[]',revision=revision+1
+            WHERE id=%s AND workspace_revision=%s AND expires>now() RETURNING *""",
+            (Jsonb(_blank(session)), session["id"], body["revision"]),
+        ).fetchone()
+        if not row:
+            fail("Подбор изменился в другой вкладке. Обновите состояние.", 409, "revision_conflict")
+    return _response(row, "task.reset", "ui", events=[("guided_reset", {
+        "reset_generation": row["guided_reset_generation"]})])
 
 
 def _event(kind, state, command, source, payload):
@@ -401,6 +415,10 @@ def _search(session, body, services, value, source):
         results = list(pool.map(fetch, runs))
     with storage.database() as db:
         latest = load(session["id"], db)
+        if latest.get("guided_reset_generation", 0) != started.get("guided_reset_generation", 0):
+            # A reset creates a new task. Even an otherwise harmless revision
+            # increment from old provider I/O would invalidate its fresh drafts.
+            return _response(latest, name, source, {"run_ids": [], "cancelled": True})
         current = read(latest)
         for identifier, result, error in results:
             target = next((row for row in current["runs"] if row["id"] == identifier), None)
