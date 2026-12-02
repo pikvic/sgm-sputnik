@@ -41,7 +41,7 @@ def legacy_run_id(row):
 
 
 def _stored(value):
-    return {k: v for k, v in value.items() if k not in ("revision", "reset_generation", "expires", "limits", "package", "products")}
+    return {k: v for k, v in value.items() if k not in ("revision", "reset_generation", "expires", "limits", "package", "products", "context_proposals")}
 
 
 def fail(message, status=400, code="invalid_arguments", **details):
@@ -201,7 +201,22 @@ def read(session):
         plan = active_plans.get(row.get("plan_id"))
         row["historical"] = bool(row.get("historical") or not plan or plan.get("stale")
                                   or plan.get("query_fingerprint") != row.get("query", {}).get("id"))
+    import assistant_tools
+    value.pop("_context_proposals", None)
+    value["context_proposals"] = assistant_tools.context_proposal_statuses(session, value)
     return value
+
+
+def record_context_proposal(session, value, *, eligible, applied=None):
+    """Advance only server-validated sibling approvals in the same CAS write."""
+    import assistant_tools
+    shown = assistant_tools._shown_proposals(session)
+    prior = deepcopy((session.get("workspace") or {}).get("guided", {}).get("_context_proposals") or {})
+    accepted = set(prior.get("applied", []))
+    if applied: accepted.add(applied)
+    value["_context_proposals"] = {"applied": sorted(accepted.intersection(shown)),
+                                   "eligible": {identifier: session["workspace_revision"] + 1
+                                                for identifier in eligible if identifier in shown and identifier not in accepted}}
 
 
 def _persist(session, revision, value, db=None):
@@ -212,6 +227,8 @@ def _persist(session, revision, value, db=None):
     value.pop("pending_legacy_removal", None)
     value.pop("pending_legacy_run_removal", None)
     persisted = _stored(value)
+    if "_context_proposals" not in persisted and "_context_proposals" in (workspace.get("guided") or {}):
+        persisted["_context_proposals"] = deepcopy(workspace["guided"]["_context_proposals"])
     workspace["guided"] = persisted
     def write(connection):
         row = connection.execute("UPDATE sessions SET workspace=%s,workspace_revision=workspace_revision+1 "
@@ -447,10 +464,16 @@ def _file_count(value):
     return sum(len(row.get("files", [])) for row in value["selections"])
 
 
-def command(session, body, services):
+def command(session, body, services, *, _context_proposal=None):
     if not isinstance(body, dict) or not isinstance(body.get("command"), str) or not isinstance(body.get("args", {}), dict):
         fail("Некорректная команда подбора.")
     name, args = body["command"], body.get("args", {})
+    if name in ("context.proposal.apply", "context.proposal.refresh"):
+        if set(args) != {"id"} or not isinstance(args["id"], str):
+            fail("Укажите только id показанного предложения.")
+        import assistant_tools
+        return assistant_tools.apply_context_proposal(session, args["id"], body.get("revision"), services,
+                                                      refresh=name == "context.proposal.refresh")
     source = body.get("source", "ui")
     if source not in ("ui", "assistant", "legacy"):
         fail("Неизвестный источник команды.")
@@ -627,5 +650,7 @@ def command(session, body, services):
             fail("Неизвестная команда пакета.")
     else:
         fail("Неизвестная команда подбора.")
+    if _context_proposal is not None:
+        record_context_proposal(session, value, **_context_proposal)
     saved = _persist(session, body.get("revision"), value)
     return _response(saved, name, source, result, events)

@@ -118,18 +118,110 @@ ESTIMATE_PREPARE = _function("estimate_and_prepare_package", "When user explicit
     ["mode","authorization","user_quote"])
 
 
-def pending_proposals(session, revision, current_only=True):
-    """Only server-generated proposals displayed in this session's own history."""
+def _shown_proposals(session):
+    """Return trusted displayed proposals and their response group."""
     result = {}
-    for row in session.get("messages", []):
+    for group, row in enumerate(session.get("messages", [])):
         answer = row.get("answer") or {}
         if row.get("role") != "assistant" or answer.get("guided") is not True: continue
         for proposal in answer.get("proposals", []):
             if not isinstance(proposal, dict) or proposal.get("command") not in PROPOSABLE: continue
             if not isinstance(proposal.get("id"), str) or type(proposal.get("base_revision")) is not int: continue
-            if current_only and proposal["base_revision"] != revision: continue
-            result[proposal["id"]] = deepcopy(proposal)
-    return list(result.values())
+            result[proposal["id"]] = (deepcopy(proposal), group)
+    return result
+
+
+def _proposal_ledger(session):
+    return deepcopy((session.get("workspace") or {}).get("guided", {}).get("_context_proposals") or {})
+
+
+def _new_target_absent(proposal, state):
+    command, args = proposal["command"], proposal.get("args") or {}
+    field, bucket = {"area.upsert": ("area", "areas"), "interval.upsert": ("interval", "intervals")}.get(command, (None, None))
+    incoming = args.get(field) if field else None
+    if not isinstance(incoming, dict) or incoming.get("id") or not isinstance(incoming.get("name"), str): return False
+    normalize = lambda name: " ".join(name.casefold().split())
+    return not any(normalize(row["name"]) == normalize(incoming["name"]) for row in state[bucket])
+
+
+def _legacy_proposal_satisfied(proposal, state):
+    """An exact existing new record needs no duplicate application or recovery."""
+    if proposal["base_revision"] >= state["revision"]: return False
+    field, bucket = {"area.upsert": ("area", "areas"), "interval.upsert": ("interval", "intervals")}.get(proposal["command"], (None, None))
+    incoming = (proposal.get("args") or {}).get(field) if field else None
+    if not isinstance(incoming, dict) or incoming.get("id"): return False
+    return any(all(row.get(key) == value for key, value in incoming.items()) for row in state[bucket])
+
+
+def context_proposal_statuses(session, state):
+    ledger = _proposal_ledger(session)
+    applied, eligible = set(ledger.get("applied", [])), ledger.get("eligible", {})
+    result = []
+    for identifier, (proposal, _) in _shown_proposals(session).items():
+        status = ("applied" if identifier in applied or _legacy_proposal_satisfied(proposal, state)
+                  else "pending" if proposal["base_revision"] == state["revision"] or eligible.get(identifier) == state["revision"]
+                  else "stale")
+        result.append({"id": identifier, "status": status,
+                       "refreshable": status == "stale" and _new_target_absent(proposal, state)})
+    return result
+
+
+def pending_proposals(session, revision, current_only=True):
+    """Only trusted proposals; a confirmed independent sibling may advance."""
+    shown = _shown_proposals(session)
+    if not current_only: return [proposal for proposal, _ in shown.values()]
+    state = guided.read(session)
+    if state["revision"] != revision: return []
+    available = {row["id"] for row in context_proposal_statuses(session, state) if row["status"] == "pending"}
+    return [proposal for identifier, (proposal, _) in shown.items() if identifier in available]
+
+
+def _independent_proposals(first, second):
+    """Only independent context records can share approval lineage."""
+    left, right = first["command"].split("."), second["command"].split(".")
+    if left[0] not in ("area", "interval") or right[0] not in ("area", "interval"): return False
+    if left[0] != right[0]: return True
+    def target(proposal, kind):
+        args = proposal.get("args") or {}
+        row = args.get(kind) or {}
+        return row.get("id") or args.get("id"), " ".join(str(row.get("name", "")).casefold().split())
+    left_id, left_name = target(first, left[0]); right_id, right_name = target(second, right[0])
+    return bool((not left_id or not right_id or left_id != right_id)
+                and (not left_name or not right_name or left_name != right_name)
+                and (left_id or left_name) and (right_id or right_name))
+
+
+def apply_context_proposal(session, identifier, revision, services, *, refresh=False):
+    """Resolve approval by id, keeping CAS and sibling lineage on the server."""
+    guided.check_revision(session, revision)
+    shown = _shown_proposals(session)
+    if identifier not in shown: fail("Показанное изменение не найдено в истории этой сессии.", 404, "not_found")
+    saved, group = shown[identifier]
+    state = guided.read(session)
+    statuses = {row["id"]: row for row in context_proposal_statuses(session, state)}
+    status = statuses[identifier]
+    if status["status"] == "applied": fail("Показанное изменение уже применено.", 409, "proposal_already_applied")
+    if refresh:
+        if not status["refreshable"]: fail("Это изменение нельзя восстановить автоматически. Создайте новое предложение.", 409, "stale_proposal")
+    elif status["status"] != "pending":
+        fail("Условия изменились после предложения. Проверьте его заново.", 409, "stale_proposal")
+    command, args = saved["command"], deepcopy(saved.get("args"))
+    _safe_args(command, args)
+    bound = deepcopy(args)
+    _bind_existing(command, bound, state, create_new=saved.get("create_new") is True)
+    if bound != args: fail("Показанное предложение не зафиксировало существующую запись. Создайте новое предложение изменения.", 409, "proposal_target_unbound")
+    _validate_proposal(command, args, session, state)
+    eligible = [other_id for other_id, (other, other_group) in shown.items()
+                if statuses[other_id]["status"] == "pending"
+                and (refresh or (other_group == group and _independent_proposals(saved, other)))]
+    if refresh:
+        eligible.append(identifier)
+        value = guided.read(session)
+        guided.record_context_proposal(session, value, eligible=eligible)
+        changed = guided._persist(session, revision, value)
+        return guided._response(changed, "context.proposal.refresh", "ui", {"refreshed_proposal_id": identifier})
+    return guided.command(session, {"command": command, "args": args, "revision": revision, "source": "assistant"},
+                          services, _context_proposal={"applied": identifier, "eligible": eligible})
 
 
 def visible_proposals(session, revision):
@@ -531,15 +623,8 @@ class Tools:
                 fail("Применение показанного изменения нужно явно поручить.", 403, "authorization_required")
             saved = next((p for p in pending_proposals(session, self.revision, current_only=False) if p["id"] == arguments["id"]), None)
             if saved is None: fail("Показанное изменение не найдено в истории этой сессии.", 404, "not_found")
-            guided.check_revision(session, saved["base_revision"])
             command, args = saved["command"], deepcopy(saved.get("args"))
-            _safe_args(command, args)
-            bound = deepcopy(args)
-            _bind_existing(command,bound,state,create_new=saved.get("create_new") is True)
-            if bound != args:
-                fail("Показанное предложение не зафиксировало существующую запись. Создайте новое предложение изменения.",409,"proposal_target_unbound")
-            _validate_proposal(command, args, session, state)
-            response = guided.command(session, {"command":command, "args":args, "revision":saved["base_revision"], "source":"assistant"}, self.services)
+            response = apply_context_proposal(session, saved["id"], self.revision, self.services)
             self.revision = response["state"]["revision"]
             self.events.extend(response.get("events", []))
             self.actions.append({"command":command, "args":args, "revision":self.revision, "ok":True, "approved_proposal_id":saved["id"]})
