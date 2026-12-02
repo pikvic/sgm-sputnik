@@ -18,12 +18,15 @@
 <body>
   <header class="portal">
     <div class="portal-inner">
-      <div><a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a><p class="muted">Интеллектуальный сервис доступа к спутниковым данным</p></div>
-      <nav class="mode-switch" aria-label="Режим работы">
-        <button type="button" id="assistant-mode" aria-pressed="true" aria-controls="guided-workspace">ИИ-помощник</button>
-        <button type="button" id="manual-mode" aria-pressed="false" aria-controls="manual-workspace">Каталог</button>
-      </nav>
-      <a class="portal-return" href="https://geologyscience.ru/">На портал</a>
+      <a class="brand" href="https://geologyscience.ru/" aria-label="На портал GeologyScience.ru"><span aria-hidden="true">G</span>eologyScience.ru</a>
+      <p class="muted portal-title">Интеллектуальный сервис доступа к спутниковым данным</p>
+      <div class="portal-actions">
+        <nav class="mode-switch" aria-label="Режим работы">
+          <button type="button" id="assistant-mode" aria-pressed="true" aria-controls="guided-workspace">ИИ-помощник</button>
+          <button type="button" id="manual-mode" aria-pressed="false" aria-controls="manual-workspace">Каталог</button>
+        </nav>
+        <a class="portal-return" href="https://geologyscience.ru/">На портал</a>
+      </div>
     </div>
   </header>
   <main class="shell" id="manual-workspace" aria-labelledby="manual-title" hidden>

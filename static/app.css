@@ -47,7 +47,10 @@ h3 { font-size: 16px; }
 
 .portal { background: var(--surface); border-bottom: 1px solid var(--border); }
 .portal-inner, .shell { max-width: 1540px; margin: auto; padding-inline: clamp(18px, 3vw, 44px); }
-.portal-inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; }
+.portal-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; min-height: 64px; }
+.portal-title { min-width: 0; text-align: center; }
+.portal-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.portal-actions .mode-switch, .portal-actions .portal-return { margin-left: 0; }
 .brand {
   display: flex;
   align-items: center;
@@ -200,6 +203,9 @@ footer { padding: 17px 0; font-size: .82rem; }
 .portal-inner { gap: 14px; }
 .portal-return { margin-left: auto; }
 @media (max-width: 820px) {
+  .portal-inner { grid-template-columns: 1fr; padding-block: 12px; }
+  .portal-inner > .brand { justify-self: start; }
+  .portal-actions { justify-self: end; }
   .intro { align-items: start; flex-direction: column; }
   .workspace { grid-template-columns: 216px minmax(0, 1fr); gap: 9px; }
 }
