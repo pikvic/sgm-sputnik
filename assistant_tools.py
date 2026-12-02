@@ -603,7 +603,7 @@ class Tools:
             if set(arguments) != {"query"}: fail("Укажите название объекта.")
             query = guided.text(arguments.get("query"), 180)
             import integrations
-            return integrations.geocode(session, {"query": query, "mode": "search"})
+            return integrations.geocode(session, {"q": query, "mode": "search"})
         if name != "sputnik_command": fail("Неизвестный инструмент.")
         if set(arguments) - {"command", "args", "authorization", "user_quote", "reason", "reference", "create_new"}: fail("Неизвестные поля инструмента.")
         command, args = arguments.get("command"), arguments.get("args")
